@@ -343,9 +343,9 @@ function actualizarContadores() {
         'count-pendientes': fAlb.filter(a => a.estado === 'pendiente').length,
         'count-recibidos': fAlb.filter(a => a.estado === 'recibido' && (!a.materialFaltante || String(a.materialFaltante).trim() === "")).length,
         'count-faltantes': faltantesCount,
-        'count-cables': filtrarPorEmpresa(cables).length,
-        'count-subconductos': filtrarPorEmpresa(subconductos).length,
-        'count-materiales': filtrarPorEmpresa(materialesGenerales).length,
+        'count-cables': filtrarPorEmpresa(cables).filter(c => (parseFloat(c.metros) || 0) > 0).length,
+        'count-subconductos': filtrarPorEmpresa(subconductos).filter(s => (parseFloat(s.metros) || 0) > 0).length,
+        'count-materiales': filtrarPorEmpresa(materialesGenerales).filter(m => (parseFloat(m.cantidad) || 0) > 0).length,
         'count-devoluciones': filtrarPorEmpresa(devoluciones).length
     };
     for (const [id, valor] of Object.entries(elements)) {
@@ -556,8 +556,10 @@ async function generarExcelYRegistrar(e) {
                 if(lineasForm.has(key)) {
                     qty = lineasForm.get(key).cantidad;
                     lineasForm.delete(key);
-                    if(qty > 0) hidden = false;
-                    lineasFirebase.push({ codigo: itemCatalogo.cod, descripcion: itemCatalogo.desc.toUpperCase(), cantidad: qty, tipo_interno: itemCatalogo.tipo });
+                    if (qty > 0) {
+                        hidden = false;
+                        lineasFirebase.push({ codigo: itemCatalogo.cod, descripcion: itemCatalogo.desc.toUpperCase(), cantidad: qty, tipo_interno: itemCatalogo.tipo });
+                    }
                 }
 
                 // SI ES UNA FILA DE CABECERA (Como la 53 o la 158) LE PONEMOS EL FORMATO GRIS, ARIAL 10, NEGRITA Y SUBRAYADO
@@ -1781,9 +1783,9 @@ function mostrarAlbaranes() {
         }
         actions += `<button class="btn btn-secondary" onclick="eliminarAlbaran('${a.id}')">🗑️ Eliminar</button></div>`;
 
-        const cablesAsociados = cables.filter(c => c.idAlbaranAsociado === a.id && c.accion === 'pendiente_recepcion').length;
-        const subAsociados = subconductos.filter(s => s.idAlbaranAsociado === a.id && s.accion === 'pendiente_recepcion').length;
-        const matAsociados = materialesGenerales.filter(m => m.idAlbaranAsociado === a.id && m.accion === 'pendiente_recepcion').length;
+        const cablesAsociados = cables.filter(c => c.idAlbaranAsociado === a.id && c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0).length;
+        const subAsociados = subconductos.filter(s => s.idAlbaranAsociado === a.id && s.accion === 'pendiente_recepcion' && (parseFloat(s.metros) || 0) > 0).length;
+        const matAsociados = materialesGenerales.filter(m => m.idAlbaranAsociado === a.id && m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0).length;
         
         let etiquetas = `<span class="badge-empresa">${a.empresa}</span>`;
         if (a.isBackorder) etiquetas += `<b style="font-size:11px; background:rgba(255,149,0,0.1); color:var(--system-orange); padding: 2px 6px; border-radius: 6px; margin-left: 8px;">🔄 RE-SOLICITUD</b>`;
@@ -1818,9 +1820,9 @@ function abrirModalRecepcion(id) {
     const listaItems = document.getElementById('listaItemsFaltantes');
     listaItems.innerHTML = '';
     
-    const esperadosCables = cables.filter(c => c.idAlbaranAsociado === id && c.accion === 'pendiente_recepcion');
-    const esperadosSub = subconductos.filter(s => s.idAlbaranAsociado === id && s.accion === 'pendiente_recepcion');
-    const esperadosMat = materialesGenerales.filter(m => m.idAlbaranAsociado === id && m.accion === 'pendiente_recepcion');
+    const esperadosCables = cables.filter(c => c.idAlbaranAsociado === id && c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0);
+    const esperadosSub = subconductos.filter(s => s.idAlbaranAsociado === id && s.accion === 'pendiente_recepcion' && (parseFloat(s.metros) || 0) > 0);
+    const esperadosMat = materialesGenerales.filter(m => m.idAlbaranAsociado === id && m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0);
 
     let html = '';
     if (esperadosCables.length === 0 && esperadosSub.length === 0 && esperadosMat.length === 0) {
@@ -2142,7 +2144,7 @@ function marcarSubconductoSolicitado(id) {
 }
 
 function calcularStock(tipo) {
-    const arr = filtrarPorEmpresa(tipo === 'cable' ? cables : subconductos);
+    const arr = filtrarPorEmpresa(tipo === 'cable' ? cables : subconductos).filter(m => (parseFloat(m.metros) || 0) > 0);
     let rec = 0, inst = 0, pend = 0, pendRec = 0, merma = 0;
     
     arr.forEach(m => { 
@@ -2501,13 +2503,31 @@ function eliminarDevolucion(id) {
 }
 
 // ===== EXCEL PREVIEW INTELIGENTE (BACKORDERS Y FALTANTES) =====
+function limpiarTablaHtmlCeros(tablaHtml) {
+    if (!tablaHtml) return '';
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = tablaHtml;
+    tempDiv.querySelectorAll('tr').forEach((tr, idx) => {
+        if (idx === 0 || tr.querySelector('th')) return;
+        const celdas = tr.querySelectorAll('td');
+        if (celdas.length > 0) {
+            const ultimaCelda = celdas[celdas.length - 1].textContent.trim();
+            const num = parseFloat(ultimaCelda.replace(',', '.'));
+            if (isNaN(num) || num <= 0) {
+                tr.remove();
+            }
+        }
+    });
+    return tempDiv.innerHTML;
+}
+
 function verArchivoAlbaran(id) {
     const a = albaranes.find(x => x.id === id);
     if(!a) return mostrarToast('❌ El albarán no está disponible.');
     
-    const pendingCables = cables.filter(c => c.idAlbaranAsociado === id && c.accion === 'pendiente_recepcion');
-    const pendingSub = subconductos.filter(s => s.idAlbaranAsociado === id && s.accion === 'pendiente_recepcion');
-    const pendingMat = materialesGenerales.filter(m => m.idAlbaranAsociado === id && m.accion === 'pendiente_recepcion');
+    const pendingCables = cables.filter(c => c.idAlbaranAsociado === id && c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0);
+    const pendingSub = subconductos.filter(s => s.idAlbaranAsociado === id && s.accion === 'pendiente_recepcion' && (parseFloat(s.metros) || 0) > 0);
+    const pendingMat = materialesGenerales.filter(m => m.idAlbaranAsociado === id && m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0);
 
     let contenido = '';
     
@@ -2533,9 +2553,8 @@ function verArchivoAlbaran(id) {
             </div>` : ''}
         </div>`;
 
-        // Si existe un archivo original (porque es Faltante y no Backorder), le damos el botón gris para verlo
         if (a.archivo && (a.archivo.tablaHtml || a.archivo.base64)) {
-            let originalContent = a.archivo.tablaHtml ? `<div class="excel-preview">${a.archivo.tablaHtml}</div>` : `<embed src="${a.archivo.base64}" type="application/pdf" width="100%" height="400px">`;
+            let originalContent = a.archivo.tablaHtml ? `<div class="excel-preview">${limpiarTablaHtmlCeros(a.archivo.tablaHtml)}</div>` : `<embed src="${a.archivo.base64}" type="application/pdf" width="100%" height="400px">`;
             contenido += `
             <button class="btn btn-secondary w-100" onclick="document.getElementById('original-file-${a.id}').style.display='block'; this.style.display='none';">📄 Ver Albarán Original Completo</button>
             <div id="original-file-${a.id}" style="display:none; margin-top: 16px; animation: fadeIn 0.3s ease;">
@@ -2545,7 +2564,7 @@ function verArchivoAlbaran(id) {
     } 
     else {
         if (a.archivo && a.archivo.tablaHtml) {
-            contenido = `<div class="excel-preview">${a.archivo.tablaHtml}</div>`;
+            contenido = `<div class="excel-preview">${limpiarTablaHtmlCeros(a.archivo.tablaHtml)}</div>`;
         } else if (a.archivo && a.archivo.base64) {
             contenido = `<embed src="${a.archivo.base64}" type="application/pdf" width="100%" height="400px">`;
         } else {
@@ -2717,27 +2736,31 @@ function iniciarGeneracionReporte() {
         else if(reporteActual === 'devoluciones') datos = filtrarPorEmpresa(devoluciones);
         
         else if(reporteActual === 'cables_pendientes') {
-            const pendientes = filtrarPorEmpresa(cables).filter(c => c.accion === 'pendiente_recepcion');
+            const pendientes = filtrarPorEmpresa(cables).filter(c => c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0);
             const agrupado = {};
             pendientes.forEach(c => {
                 const t = c.tipoCable || 'Sin nombre';
                 if(!agrupado[t]) agrupado[t] = { articulo: t, cantidad: 0, unidad: 'm' };
-                agrupado[t].cantidad += c.metros;
+                agrupado[t].cantidad += parseFloat(c.metros) || 0;
             });
-            datos = Object.values(agrupado).sort((a,b) => a.articulo.localeCompare(b.articulo));
+            datos = Object.values(agrupado)
+                .filter(item => item.cantidad > 0)
+                .sort((a,b) => a.articulo.localeCompare(b.articulo));
         }
         else if(reporteActual === 'materiales_pendientes') {
-            const pendientes = filtrarPorEmpresa(materialesGenerales).filter(m => m.accion === 'pendiente_recepcion');
+            const pendientes = filtrarPorEmpresa(materialesGenerales).filter(m => m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0);
             const agrupado = {};
             pendientes.forEach(m => {
                 const t = m.descripcion || 'Sin nombre';
                 if(!agrupado[t]) agrupado[t] = { articulo: t, cantidad: 0, unidad: 'u' };
-                agrupado[t].cantidad += m.cantidad;
+                agrupado[t].cantidad += parseFloat(m.cantidad) || 0;
             });
-            datos = Object.values(agrupado).sort((a,b) => a.articulo.localeCompare(b.articulo));
+            datos = Object.values(agrupado)
+                .filter(item => item.cantidad > 0)
+                .sort((a,b) => a.articulo.localeCompare(b.articulo));
         }
         else if(reporteActual === 'materiales') {
-            const fMat = filtrarPorEmpresa(materialesGenerales);
+            const fMat = filtrarPorEmpresa(materialesGenerales).filter(m => (parseFloat(m.cantidad) || 0) > 0);
             const agrupado = {};
             fMat.forEach(m => {
                 const t = m.descripcion || 'Sin nombre';
