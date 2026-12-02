@@ -650,16 +650,17 @@ async function reGenerarExcelAlbaran(id) {
     const alb = albaranes.find(a => a.id === id);
     if(!alb) return;
     
-    mostrarToast('⏳ Descargando Excel...');
+    mostrarToast('⏳ Descargando Excel V16 actualizado...');
     
     const lineasBd = new Map();
-    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id);
-    const cabs = cables.filter(c => c.idAlbaranAsociado === id);
-    const subs = subconductos.filter(s => s.idAlbaranAsociado === id);
+    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id && (parseFloat(m.cantidad) || 0) > 0);
+    const cabs = cables.filter(c => c.idAlbaranAsociado === id && (parseFloat(c.metros) || 0) > 0);
+    const subs = subconductos.filter(s => s.idAlbaranAsociado === id && (parseFloat(s.metros) || 0) > 0);
     
     [...mats, ...cabs, ...subs].forEach(m => {
         let desc = m.descripcion || m.tipoCable || m.tipoSubconducto;
-        let cant = m.cantidad || m.metros;
+        let cant = parseFloat(m.cantidad !== undefined ? m.cantidad : m.metros) || 0;
+        if (cant <= 0) return;
         let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === desc.toLowerCase());
         let cod = match ? match.cod : 'S/N';
         
@@ -667,6 +668,8 @@ async function reGenerarExcelAlbaran(id) {
         if(lineasBd.has(key)) lineasBd.get(key).cantidad += cant;
         else lineasBd.set(key, { codigo: cod, descripcion: desc, cantidad: cant });
     });
+
+    if (lineasBd.size === 0) return mostrarToast('❌ No hay materiales con unidades en este albarán.');
 
     try {
         const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
@@ -713,7 +716,7 @@ async function reGenerarExcelAlbaran(id) {
         sheet.mergeCells('B11:D11'); sheet.getCell('B11').value = 'DESCRIPCION'; sheet.getCell('B11').font = fontTableHeader; sheet.getCell('B11').alignment = alignLeft; sheet.getCell('B11').fill = fillGris; sheet.getCell('B11').border = borderAll;
         sheet.getCell('E11').value = 'Uds/mts'; sheet.getCell('E11').font = fontTableHeader; sheet.getCell('E11').alignment = alignCenter; sheet.getCell('E11').fill = fillGris; sheet.getCell('E11').border = borderAll;
 
-        for(let r = 12; r <= 226; r++) {
+        for(let r = 12; r <= 226; r++) { 
             const rowEx = sheet.getRow(r);
             rowEx.height = 20.1;
 
@@ -733,9 +736,10 @@ async function reGenerarExcelAlbaran(id) {
                 }
 
                 if (itemCatalogo.tipo === 'cabecera' || r === 53 || r === 158) {
-                    sheet.getCell(`A${r}`).value = cod; sheet.getCell(`A${r}`).font = fontTableHeader; sheet.getCell(`A${r}`).alignment = alignLeft; sheet.getCell(`A${r}`).fill = fillGris; sheet.getCell(`A${r}`).border = borderAll;
-                    sheet.mergeCells(`B${r}:D${r}`); sheet.getCell(`B${r}`).value = desc; sheet.getCell(`B${r}`).font = fontTableHeader; sheet.getCell(`B${r}`).alignment = alignLeft; sheet.getCell(`B${r}`).fill = fillGris; sheet.getCell(`B${r}`).border = borderAll;
-                    sheet.getCell(`E${r}`).value = '.'; sheet.getCell(`E${r}`).font = fontTableHeader; sheet.getCell(`E${r}`).alignment = alignCenter; sheet.getCell(`E${r}`).fill = fillGris; sheet.getCell(`E${r}`).border = borderAll;
+                    const fontCabecera = { name: 'Arial', size: 10, bold: true, underline: 'single' };
+                    sheet.getCell(`A${r}`).value = cod; sheet.getCell(`A${r}`).font = fontCabecera; sheet.getCell(`A${r}`).alignment = alignLeft; sheet.getCell(`A${r}`).fill = fillGris; sheet.getCell(`A${r}`).border = borderAll;
+                    sheet.mergeCells(`B${r}:D${r}`); sheet.getCell(`B${r}`).value = desc; sheet.getCell(`B${r}`).font = fontCabecera; sheet.getCell(`B${r}`).alignment = alignLeft; sheet.getCell(`B${r}`).border = borderAll;
+                    sheet.getCell(`E${r}`).value = '.'; sheet.getCell(`E${r}`).font = fontCabecera; sheet.getCell(`E${r}`).alignment = alignCenter; sheet.getCell(`E${r}`).fill = fillGris; sheet.getCell(`E${r}`).border = borderAll;
                     rowEx.hidden = false; 
                     continue; 
                 }
@@ -774,768 +778,35 @@ async function reGenerarExcelAlbaran(id) {
         sheet.mergeCells(`A${extraRow}:B${extraRow}`); sheet.getCell(`A${extraRow}`).border = borderOuter; sheet.getCell(`C${extraRow}`).border = borderOuter; sheet.getCell(`D${extraRow}`).border = borderOuter;
         sheet.getCell(`E${extraRow}`).value = '.'; sheet.getCell(`E${extraRow}`).alignment = alignCenter; sheet.getCell(`E${extraRow}`).border = borderAll;
 
-        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_REDESCARGADO.xlsx`);
-        mostrarToast('✅ Excel re-descargado exitosamente');
-    } catch(e) { mostrarToast('❌ Error re-generando Excel.'); }
+        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_V16.xlsx`);
+        mostrarToast('✅ Excel V16 re-descargado exitosamente');
+    } catch(e) { console.error(e); mostrarToast('❌ Error re-generando Excel.'); }
 }
 window.reGenerarExcelAlbaran = reGenerarExcelAlbaran;
 
-async function reGenerarExcelAlbaran(id) {
-    const alb = albaranes.find(a => a.id === id);
-    if(!alb) return;
-    
-    mostrarToast('⏳ Descargando Excel...');
-    
-    const lineasBd = new Map();
-    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id);
-    const cabs = cables.filter(c => c.idAlbaranAsociado === id);
-    const subs = subconductos.filter(s => s.idAlbaranAsociado === id);
-    
-    [...mats, ...cabs, ...subs].forEach(m => {
-        let desc = m.descripcion || m.tipoCable || m.tipoSubconducto;
-        let cant = m.cantidad || m.metros;
-        let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === desc.toLowerCase());
-        let cod = match ? match.cod : 'S/N';
-        
-        const key = cod + '|' + desc.toLowerCase();
-        if(lineasBd.has(key)) lineasBd.get(key).cantidad += cant;
-        else lineasBd.set(key, { codigo: cod, descripcion: desc, cantidad: cant });
-    });
-    
-    const lineasExcel = [];
-    
-    DICCIONARIO_CODIGOS.forEach(dictItem => {
-        const key = dictItem.cod + '|' + dictItem.desc.toLowerCase();
-        let qty = 0;
-        if(lineasBd.has(key)) {
-            qty = lineasBd.get(key).cantidad;
-            lineasBd.delete(key);
-        }
-        
-        lineasExcel.push({
-            codigo: dictItem.cod,
-            descripcion: dictItem.desc, // Respetamos original
-            cantidad: qty,
-            ocultar: qty <= 0
-        });
-    });
-
-    lineasBd.forEach(lin => {
-        if(lin.cantidad > 0) lineasExcel.push({ codigo: lin.codigo, descripcion: lin.descripcion.toUpperCase(), cantidad: lin.cantidad, ocultar: false });
-    });
-
-    if(lineasExcel.filter(l => !l.ocultar).length === 0) return mostrarToast('❌ No hay materiales en la base de datos para re-generar el Excel.');
-    
-    try {
-        const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
-        
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
-        sheet.columns = [{ width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 }];
-        
-        const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} }; 
-        const borderOuter = { top: {style:'medium'}, left: {style:'medium'}, bottom: {style:'medium'}, right: {style:'medium'} };
-        const fontTitle = { name: 'Arial', size: 20, bold: true, underline: 'single' }; 
-        const fontHeader = { name: 'Times New Roman', size: 10, bold: true }; 
-        const fontHeaderB6 = { name: 'Times New Roman', size: 12, bold: true };
-        const fontData = { name: 'Arial', size: 10 }; 
-        const fontTableHeader = { name: 'Times New Roman', size: 12, bold: true };
-        const alignCenter = { vertical: 'center', horizontal: 'center' }; 
-        const alignLeft = { vertical: 'center', horizontal: 'left' }; 
-        const fillGris = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFA6A6A6' } };
-
-        sheet.getRow(1).height = 45; 
-        try {
-            if (alb.empresa === 'Elecnor') { const b64_O = await urlToBase64('O+.jpg'); const b64_Elec = await urlToBase64('ELECNOR.jpg'); if (b64_O) { const imgId1 = workbook.addImage({ base64: b64_O, extension: 'jpeg' }); sheet.addImage(imgId1, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); } if (b64_Elec) { const imgId2 = workbook.addImage({ base64: b64_Elec, extension: 'jpeg' }); sheet.addImage(imgId2, { tl: { col: 2.5, row: 0 }, ext: { width: 220, height: 60 } }); } }
-            else if (alb.empresa === 'Zener') { const b64_Zen = await urlToBase64('ZENER.jpg'); if (b64_Zen) { const imgId = workbook.addImage({ base64: b64_Zen, extension: 'jpeg' }); sheet.addImage(imgId, { tl: { col: 2, row: 0 }, ext: { width: 250, height: 50 } }); } }
-        } catch (e) {}
-
-        // TITULO Y CABECERA RESTAURADOS A LA FILA 5
-        sheet.getRow(4).height = 13.5;
-        sheet.getRow(5).height = 36.75;
-        
-        sheet.mergeCells('A5:D5'); const titleCell = sheet.getCell('A5'); titleCell.value = 'CONTROL SALIDAS MATERIAL MASORANGE 509 PLANTA'; titleCell.font = fontTitle; titleCell.alignment = alignCenter; titleCell.border = borderOuter;
-        sheet.getCell('E4').value = '134º'; sheet.getCell('E4').font = { name: 'Arial', size: 10, bold: true }; sheet.getCell('E4').alignment = alignCenter; sheet.getCell('E4').border = borderOuter;
-        sheet.getCell('E5').value = 'V16'; sheet.getCell('E5').font = { name: 'Times New Roman', size: 14, bold: true, underline: 'single' }; sheet.getCell('E5').alignment = alignCenter; sheet.getCell('E5').border = borderOuter;
-        
-        sheet.getRow(6).height = 21.75; sheet.getRow(7).height = 20.25; sheet.getRow(8).height = 20.25; sheet.getRow(9).height = 20.45;
-        sheet.mergeCells('D6:E6'); sheet.mergeCells('D7:E7'); sheet.mergeCells('D8:E8'); sheet.mergeCells('D9:E9');
-
-        let fechaExcel = alb.fecha; if(alb.fecha.includes('-')) { const p = alb.fecha.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
-        
-        const cabecerasInfo = [['A6', 'ID OBRA', 'B6', alb.idObra, 'C6', 'CR Y LATERAL:', 'D6', ''], ['A7', 'POBLACION', 'B7', '', 'C7', 'FECHA:', 'D7', fechaExcel], ['A8', 'ENCARGADO', 'B8', alb.jefeObra, 'C8', 'N ALBARAN', 'D8', ''], ['A9', 'CONTRATA', 'B9', 'REDES CARRERAS S.L.', 'C9', 'CUENTA DE CARGO', 'D9', alb.cuentaCargo]];
-        cabecerasInfo.forEach(row => { let c1 = sheet.getCell(row[0]); c1.value = row[1]; c1.font = fontHeader; c1.alignment = alignCenter; c1.border = borderOuter; let c2 = sheet.getCell(row[2]); c2.value = row[3]; c2.font = row[0] === 'A6' ? fontHeaderB6 : fontHeader; c2.alignment = alignLeft; c2.border = borderOuter; let c3 = sheet.getCell(row[4]); c3.value = row[5]; c3.font = fontHeader; c3.alignment = alignCenter; c3.border = borderOuter; let c4 = sheet.getCell(row[6]); c4.value = row[7]; c4.font = fontHeader; c4.alignment = alignCenter; c4.border = borderOuter; });
-
-        sheet.getRow(10).height = 10;
-
-        sheet.getRow(11).height = 15.75;
-        sheet.getCell('A11').value = 'CODIGO'; sheet.getCell('A11').font = fontTableHeader; sheet.getCell('A11').alignment = alignLeft; sheet.getCell('A11').fill = fillGris; sheet.getCell('A11').border = borderAll;
-        sheet.mergeCells('B11:D11'); sheet.getCell('B11').value = 'DESCRIPCION'; sheet.getCell('B11').font = fontTableHeader; sheet.getCell('B11').alignment = alignLeft; sheet.getCell('B11').fill = fillGris; sheet.getCell('B11').border = borderAll;
-        sheet.getCell('E11').value = 'Uds/mts'; sheet.getCell('E11').font = fontTableHeader; sheet.getCell('E11').alignment = alignCenter; sheet.getCell('E11').fill = fillGris; sheet.getCell('E11').border = borderAll;
-
-        let currentRow = 12; // TABLA EMPIEZA EN 12 EXACTA
-        lineasExcel.forEach(lin => { 
-            const row = sheet.getRow(currentRow);
-            row.height = 20.1;
-            
-            if (lin.ocultar) row.hidden = true;
-
-            sheet.getCell(`A${currentRow}`).value = lin.codigo; sheet.getCell(`A${currentRow}`).font = fontData; sheet.getCell(`A${currentRow}`).alignment = alignLeft; sheet.getCell(`A${currentRow}`).border = borderAll; 
-            sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).value = lin.descripcion; sheet.getCell(`B${currentRow}`).font = fontData; sheet.getCell(`B${currentRow}`).alignment = alignLeft; sheet.getCell(`B${currentRow}`).border = borderAll; 
-            sheet.getCell(`E${currentRow}`).value = lin.ocultar ? '' : lin.cantidad; sheet.getCell(`E${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; 
-            
-            currentRow++; 
-        });
-
-        currentRow += 1; 
-        sheet.getRow(currentRow).height = 24.0;
-        sheet.getCell(`A${currentRow}`).value = 'NOMBRE/FIRMA/DNI'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`A${currentRow}`).alignment = alignLeft;
-        sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 16.9;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).value = 'FIRMA AUTORIZADO POR ENCARGADO'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).alignment = alignCenter; sheet.getCell(`A${currentRow}`).border = borderOuter;
-        sheet.getCell(`C${currentRow}`).value = 'FIRMA ALMACEN Y FECHA'; sheet.getCell(`C${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`C${currentRow}`).alignment = alignCenter; sheet.getCell(`C${currentRow}`).border = borderOuter;
-        sheet.getCell(`D${currentRow}`).value = 'FIRMA Y NOMBRE RECEPTOR'; sheet.getCell(`D${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`D${currentRow}`).alignment = alignCenter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 57.75;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`C${currentRow}`).border = borderOuter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll;
-
-        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_REDESCARGADO.xlsx`);
-        mostrarToast('✅ Excel re-descargado exitosamente');
-    } catch(e) { mostrarToast('❌ Error re-generando Excel.'); }
+// ===== EDICIÓN COMPLETA DE ALBARÁN + SUS MATERIALES Y CANTIDADES =====
+function renderFilaEdicionMaterial(cod, desc, cant) {
+    const safeDesc = String(desc).replace(/"/g, '&quot;');
+    const safeCod = String(cod || 'S/N').replace(/"/g, '&quot;');
+    return `
+        <tr class="edit-mat-row" style="border-bottom: 1px solid #eee;">
+            <td style="padding: 6px; font-family: monospace; font-size: 12px; color: var(--text-secondary); width: 22%;">
+                <input type="hidden" class="edit-mat-cod" value="${safeCod}">
+                ${safeCod}
+            </td>
+            <td style="padding: 6px; font-size: 12px; font-weight: 500;">
+                <input type="hidden" class="edit-mat-desc" value="${safeDesc}">
+                ${desc}
+            </td>
+            <td style="padding: 6px; width: 90px; text-align: center;">
+                <input type="number" class="edit-mat-qty catalogo-input" min="0" step="1" value="${cant}" oninput="this.value = this.value.replace(/[^0-9]/g, '')" style="width: 70px; text-align: center; padding: 4px;">
+            </td>
+            <td style="padding: 6px; width: 40px; text-align: center;">
+                <button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="this.closest('tr').remove()" title="Quitar material">🗑️</button>
+            </td>
+        </tr>
+    `;
 }
-window.reGenerarExcelAlbaran = reGenerarExcelAlbaran;
-
-async function reGenerarExcelAlbaran(id) {
-    const alb = albaranes.find(a => a.id === id);
-    if(!alb) return;
-    
-    mostrarToast('⏳ Descargando Excel...');
-    
-    // 1. Obtenemos lo que hay guardado en la Base de Datos para este albarán
-    const lineasBd = new Map();
-    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id);
-    const cabs = cables.filter(c => c.idAlbaranAsociado === id);
-    const subs = subconductos.filter(s => s.idAlbaranAsociado === id);
-    
-    [...mats, ...cabs, ...subs].forEach(m => {
-        let desc = m.descripcion || m.tipoCable || m.tipoSubconducto;
-        let cant = m.cantidad || m.metros;
-        let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === desc.toLowerCase());
-        let cod = match ? match.cod : 'S/N';
-        
-        const key = cod + '|' + desc.toUpperCase();
-        if(lineasBd.has(key)) lineasBd.get(key).cantidad += cant;
-        else lineasBd.set(key, { codigo: cod, descripcion: desc.toUpperCase(), cantidad: cant });
-    });
-    
-    const lineasExcel = [];
-    
-    // 2. Comparamos con el catálogo maestro (para incluir también los ocultos en el orden exacto)
-    DICCIONARIO_CODIGOS.forEach(dictItem => {
-        const key = dictItem.cod + '|' + dictItem.desc.toUpperCase();
-        let qty = 0;
-        if(lineasBd.has(key)) {
-            qty = lineasBd.get(key).cantidad;
-            lineasBd.delete(key);
-        }
-        
-        lineasExcel.push({
-            codigo: dictItem.cod,
-            descripcion: dictItem.desc.toUpperCase(),
-            cantidad: qty,
-            ocultar: qty <= 0
-        });
-    });
-
-    // 3. Añadimos cualquier extra manual que no estuviera en el catálogo oficial
-    lineasBd.forEach(lin => {
-        if(lin.cantidad > 0) {
-            lineasExcel.push({ codigo: lin.codigo, descripcion: lin.descripcion, cantidad: lin.cantidad, ocultar: false });
-        }
-    });
-
-    if(lineasExcel.filter(l => !l.ocultar).length === 0) return mostrarToast('❌ No hay materiales en la base de datos para re-generar el Excel.');
-    
-    try {
-        const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
-        
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
-        sheet.columns = [{ width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 }];
-        
-        const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} }; 
-        const borderOuter = { top: {style:'medium'}, left: {style:'medium'}, bottom: {style:'medium'}, right: {style:'medium'} };
-        const fontTitle = { name: 'Arial', size: 20, bold: true, underline: 'single' }; 
-        const fontHeader = { name: 'Times New Roman', size: 10, bold: true }; 
-        const fontHeaderB6 = { name: 'Times New Roman', size: 12, bold: true };
-        const fontData = { name: 'Arial', size: 10 }; 
-        const fontTableHeader = { name: 'Times New Roman', size: 12, bold: true };
-        const alignCenter = { vertical: 'center', horizontal: 'center' }; 
-        const alignLeft = { vertical: 'center', horizontal: 'left' }; 
-        const fillGris = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFA6A6A6' } };
-
-        sheet.getRow(1).height = 45; 
-        try {
-            if (alb.empresa === 'Elecnor') { const b64_O = await urlToBase64('O+.jpg'); const b64_Elec = await urlToBase64('ELECNOR.jpg'); if (b64_O) { const imgId1 = workbook.addImage({ base64: b64_O, extension: 'jpeg' }); sheet.addImage(imgId1, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); } if (b64_Elec) { const imgId2 = workbook.addImage({ base64: b64_Elec, extension: 'jpeg' }); sheet.addImage(imgId2, { tl: { col: 2.5, row: 0 }, ext: { width: 220, height: 60 } }); } }
-            else if (alb.empresa === 'Zener') { const b64_Zen = await urlToBase64('ZENER.jpg'); if (b64_Zen) { const imgId = workbook.addImage({ base64: b64_Zen, extension: 'jpeg' }); sheet.addImage(imgId, { tl: { col: 2, row: 0 }, ext: { width: 250, height: 50 } }); } }
-        } catch (e) {}
-
-        sheet.getRow(3).height = 36.75;
-        
-        sheet.mergeCells('A3:D3'); const titleCell = sheet.getCell('A3'); titleCell.value = 'CONTROL SALIDAS MATERIAL MASORANGE 509 PLANTA'; titleCell.font = fontTitle; titleCell.alignment = alignCenter; titleCell.border = borderOuter;
-        sheet.getCell('E2').value = '134º'; sheet.getCell('E2').font = { name: 'Arial', size: 10, bold: true }; sheet.getCell('E2').alignment = alignCenter; sheet.getCell('E2').border = borderOuter;
-        sheet.getCell('E3').value = 'V16'; sheet.getCell('E3').font = { name: 'Times New Roman', size: 14, bold: true, underline: 'single' }; sheet.getCell('E3').alignment = alignCenter; sheet.getCell('E3').border = borderOuter;
-        
-        sheet.getRow(4).height = 21.75; sheet.getRow(5).height = 20.25; sheet.getRow(6).height = 20.25; sheet.getRow(7).height = 20.45;
-        sheet.mergeCells('D4:E4'); sheet.mergeCells('D5:E5'); sheet.mergeCells('D6:E6'); sheet.mergeCells('D7:E7');
-
-        let fechaExcel = alb.fecha; if(alb.fecha.includes('-')) { const p = alb.fecha.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
-        
-        const cabecerasInfo = [['A4', 'ID OBRA', 'B4', alb.idObra, 'C4', 'CR Y LATERAL:', 'D4', ''], ['A5', 'POBLACION', 'B5', '', 'C5', 'FECHA:', 'D5', fechaExcel], ['A6', 'ENCARGADO', 'B6', alb.jefeObra, 'C6', 'N ALBARAN', 'D6', ''], ['A7', 'CONTRATA', 'B7', 'REDES CARRERAS S.L.', 'C7', 'CUENTA DE CARGO', 'D7', alb.cuentaCargo]];
-        cabecerasInfo.forEach(row => { let c1 = sheet.getCell(row[0]); c1.value = row[1]; c1.font = fontHeader; c1.alignment = alignCenter; c1.border = borderOuter; let c2 = sheet.getCell(row[2]); c2.value = row[3]; c2.font = row[0] === 'A4' ? fontHeaderB6 : fontHeader; c2.alignment = alignLeft; c2.border = borderOuter; let c3 = sheet.getCell(row[4]); c3.value = row[5]; c3.font = fontHeader; c3.alignment = alignCenter; c3.border = borderOuter; let c4 = sheet.getCell(row[6]); c4.value = row[7]; c4.font = fontHeader; c4.alignment = alignCenter; c4.border = borderOuter; });
-
-        sheet.getRow(9).height = 15.75;
-        sheet.getCell('A9').value = 'CODIGO'; sheet.getCell('A9').font = fontTableHeader; sheet.getCell('A9').alignment = alignLeft; sheet.getCell('A9').fill = fillGris; sheet.getCell('A9').border = borderAll;
-        sheet.mergeCells('B9:D9'); sheet.getCell('B9').value = 'DESCRIPCION'; sheet.getCell('B9').font = fontTableHeader; sheet.getCell('B9').alignment = alignLeft; sheet.getCell('B9').fill = fillGris; sheet.getCell('B9').border = borderAll;
-        sheet.getCell('E9').value = 'Uds/mts'; sheet.getCell('E9').font = fontTableHeader; sheet.getCell('E9').alignment = alignCenter; sheet.getCell('E9').fill = fillGris; sheet.getCell('E9').border = borderAll;
-
-        let currentRow = 10;
-        lineasExcel.forEach(lin => { 
-            const row = sheet.getRow(currentRow);
-            row.height = 20.1;
-            
-            if (lin.ocultar) row.hidden = true;
-
-            sheet.getCell(`A${currentRow}`).value = lin.codigo; sheet.getCell(`A${currentRow}`).font = fontData; sheet.getCell(`A${currentRow}`).alignment = alignLeft; sheet.getCell(`A${currentRow}`).border = borderAll; 
-            sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).value = lin.descripcion; sheet.getCell(`B${currentRow}`).font = fontData; sheet.getCell(`B${currentRow}`).alignment = alignLeft; sheet.getCell(`B${currentRow}`).border = borderAll; 
-            sheet.getCell(`E${currentRow}`).value = lin.ocultar ? '' : lin.cantidad; sheet.getCell(`E${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; 
-            
-            currentRow++; 
-        });
-
-        // --- FIRMAS FINALES ---
-        currentRow += 1; 
-        sheet.getRow(currentRow).height = 24.0;
-        sheet.getCell(`A${currentRow}`).value = 'NOMBRE/FIRMA/DNI'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`A${currentRow}`).alignment = alignLeft;
-        sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 16.9;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).value = 'FIRMA AUTORIZADO POR ENCARGADO'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).alignment = alignCenter; sheet.getCell(`A${currentRow}`).border = borderOuter;
-        sheet.getCell(`C${currentRow}`).value = 'FIRMA ALMACEN Y FECHA'; sheet.getCell(`C${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`C${currentRow}`).alignment = alignCenter; sheet.getCell(`C${currentRow}`).border = borderOuter;
-        sheet.getCell(`D${currentRow}`).value = 'FIRMA Y NOMBRE RECEPTOR'; sheet.getCell(`D${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`D${currentRow}`).alignment = alignCenter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 57.75;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`C${currentRow}`).border = borderOuter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll;
-
-        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_REDESCARGADO.xlsx`);
-        mostrarToast('✅ Excel re-descargado exitosamente');
-    } catch(e) { mostrarToast('❌ Error re-generando Excel.'); }
-}
-window.reGenerarExcelAlbaran = reGenerarExcelAlbaran;
-
-async function reGenerarExcelAlbaran(id) {
-    const alb = albaranes.find(a => a.id === id);
-    if(!alb) return;
-    
-    mostrarToast('⏳ Descargando Excel...');
-    const lineasBrutas = [];
-    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id);
-    const cabs = cables.filter(c => c.idAlbaranAsociado === id);
-    const subs = subconductos.filter(s => s.idAlbaranAsociado === id);
-    
-    mats.forEach(m => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === m.descripcion.toLowerCase()); lineasBrutas.push({ codigo: match ? match.cod : 'S/N', descripcion: m.descripcion, cantidad: m.cantidad }); });
-    cabs.forEach(c => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === c.tipoCable.toLowerCase()); lineasBrutas.push({ codigo: match ? match.cod : 'S/N', descripcion: c.tipoCable, cantidad: c.metros }); });
-    subs.forEach(s => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === s.tipoSubconducto.toLowerCase()); lineasBrutas.push({ codigo: match ? match.cod : 'S/N', descripcion: s.tipoSubconducto, cantidad: s.metros }); });
-    
-    // 1. Agrupar cantidades para que no se repitan materiales
-    const lineasMap = new Map();
-    lineasBrutas.forEach(lin => {
-        const key = lin.codigo + '|' + lin.descripcion.toUpperCase();
-        if(lineasMap.has(key)) lineasMap.get(key).cantidad += lin.cantidad;
-        else lineasMap.set(key, {...lin, descripcion: lin.descripcion.toUpperCase()});
-    });
-    const lineas = Array.from(lineasMap.values());
-    
-    // 2. Ordenar exactamente como aparecen en el DICCIONARIO_CODIGOS (Albarán Original)
-    lineas.sort((a, b) => {
-        const idxA = DICCIONARIO_CODIGOS.findIndex(c => c.desc.toLowerCase() === a.descripcion.toLowerCase());
-        const idxB = DICCIONARIO_CODIGOS.findIndex(c => c.desc.toLowerCase() === b.descripcion.toLowerCase());
-        const posA = idxA !== -1 ? idxA : 999999;
-        const posB = idxB !== -1 ? idxB : 999999;
-        return posA - posB;
-    });
-
-    if(lineas.length === 0) return mostrarToast('❌ No hay materiales en la base de datos para re-generar el Excel.');
-    
-    try {
-        const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
-        
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
-        sheet.columns = [{ width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 }];
-        
-        const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} }; 
-        const borderOuter = { top: {style:'medium'}, left: {style:'medium'}, bottom: {style:'medium'}, right: {style:'medium'} };
-        const fontTitle = { name: 'Arial', size: 20, bold: true, underline: 'single' }; 
-        const fontHeader = { name: 'Times New Roman', size: 10, bold: true }; 
-        const fontHeaderB6 = { name: 'Times New Roman', size: 12, bold: true };
-        const fontData = { name: 'Arial', size: 10 }; 
-        const fontTableHeader = { name: 'Times New Roman', size: 12, bold: true };
-        const alignCenter = { vertical: 'center', horizontal: 'center' }; 
-        const alignLeft = { vertical: 'center', horizontal: 'left' }; 
-        const fillGris = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFA6A6A6' } };
-
-        sheet.getRow(1).height = 45; 
-        try {
-            if (alb.empresa === 'Elecnor') { const b64_O = await urlToBase64('O+.jpg'); const b64_Elec = await urlToBase64('ELECNOR.jpg'); if (b64_O) { const imgId1 = workbook.addImage({ base64: b64_O, extension: 'jpeg' }); sheet.addImage(imgId1, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); } if (b64_Elec) { const imgId2 = workbook.addImage({ base64: b64_Elec, extension: 'jpeg' }); sheet.addImage(imgId2, { tl: { col: 2.5, row: 0 }, ext: { width: 220, height: 60 } }); } }
-            else if (alb.empresa === 'Zener') { const b64_Zen = await urlToBase64('ZENER.jpg'); if (b64_Zen) { const imgId = workbook.addImage({ base64: b64_Zen, extension: 'jpeg' }); sheet.addImage(imgId, { tl: { col: 2, row: 0 }, ext: { width: 250, height: 50 } }); } }
-        } catch (e) {}
-
-        sheet.getRow(3).height = 36.75;
-        
-        sheet.mergeCells('A3:D3'); const titleCell = sheet.getCell('A3'); titleCell.value = 'CONTROL SALIDAS MATERIAL MASORANGE 509 PLANTA'; titleCell.font = fontTitle; titleCell.alignment = alignCenter; titleCell.border = borderOuter;
-        sheet.getCell('E2').value = '134º'; sheet.getCell('E2').font = { name: 'Arial', size: 10, bold: true }; sheet.getCell('E2').alignment = alignCenter; sheet.getCell('E2').border = borderOuter;
-        sheet.getCell('E3').value = 'V16'; sheet.getCell('E3').font = { name: 'Times New Roman', size: 14, bold: true, underline: 'single' }; sheet.getCell('E3').alignment = alignCenter; sheet.getCell('E3').border = borderOuter;
-        
-        sheet.getRow(4).height = 21.75; sheet.getRow(5).height = 20.25; sheet.getRow(6).height = 20.25; sheet.getRow(7).height = 20.45;
-        sheet.mergeCells('D4:E4'); sheet.mergeCells('D5:E5'); sheet.mergeCells('D6:E6'); sheet.mergeCells('D7:E7');
-
-        let fechaExcel = alb.fecha; if(alb.fecha.includes('-')) { const p = alb.fecha.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
-        
-        const cabecerasInfo = [['A4', 'ID OBRA', 'B4', alb.idObra, 'C4', 'CR Y LATERAL:', 'D4', ''], ['A5', 'POBLACION', 'B5', '', 'C5', 'FECHA:', 'D5', fechaExcel], ['A6', 'ENCARGADO', 'B6', alb.jefeObra, 'C6', 'N ALBARAN', 'D6', ''], ['A7', 'CONTRATA', 'B7', 'REDES CARRERAS S.L.', 'C7', 'CUENTA DE CARGO', 'D7', alb.cuentaCargo]];
-        cabecerasInfo.forEach(row => { let c1 = sheet.getCell(row[0]); c1.value = row[1]; c1.font = fontHeader; c1.alignment = alignCenter; c1.border = borderOuter; let c2 = sheet.getCell(row[2]); c2.value = row[3]; c2.font = row[0] === 'A4' ? fontHeaderB6 : fontHeader; c2.alignment = alignLeft; c2.border = borderOuter; let c3 = sheet.getCell(row[4]); c3.value = row[5]; c3.font = fontHeader; c3.alignment = alignCenter; c3.border = borderOuter; let c4 = sheet.getCell(row[6]); c4.value = row[7]; c4.font = fontHeader; c4.alignment = alignCenter; c4.border = borderOuter; });
-
-        sheet.getRow(9).height = 15.75;
-        sheet.getCell('A9').value = 'CODIGO'; sheet.getCell('A9').font = fontTableHeader; sheet.getCell('A9').alignment = alignLeft; sheet.getCell('A9').fill = fillGris; sheet.getCell('A9').border = borderAll;
-        sheet.mergeCells('B9:D9'); sheet.getCell('B9').value = 'DESCRIPCION'; sheet.getCell('B9').font = fontTableHeader; sheet.getCell('B9').alignment = alignLeft; sheet.getCell('B9').fill = fillGris; sheet.getCell('B9').border = borderAll;
-        sheet.getCell('E9').value = 'Uds/mts'; sheet.getCell('E9').font = fontTableHeader; sheet.getCell('E9').alignment = alignCenter; sheet.getCell('E9').fill = fillGris; sheet.getCell('E9').border = borderAll;
-
-        let currentRow = 10;
-        lineas.forEach(lin => { 
-            sheet.getRow(currentRow).height = 20.1;
-            sheet.getCell(`A${currentRow}`).value = lin.codigo; sheet.getCell(`A${currentRow}`).font = fontData; sheet.getCell(`A${currentRow}`).alignment = alignLeft; sheet.getCell(`A${currentRow}`).border = borderAll; 
-            sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).value = lin.descripcion; sheet.getCell(`B${currentRow}`).font = fontData; sheet.getCell(`B${currentRow}`).alignment = alignLeft; sheet.getCell(`B${currentRow}`).border = borderAll; 
-            sheet.getCell(`E${currentRow}`).value = lin.cantidad; sheet.getCell(`E${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; 
-            currentRow++; 
-        });
-
-        // --- FIRMAS FINALES ---
-        currentRow += 1; 
-        sheet.getRow(currentRow).height = 24.0;
-        sheet.getCell(`A${currentRow}`).value = 'NOMBRE/FIRMA/DNI'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`A${currentRow}`).alignment = alignLeft;
-        sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 16.9;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).value = 'FIRMA AUTORIZADO POR ENCARGADO'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).alignment = alignCenter; sheet.getCell(`A${currentRow}`).border = borderOuter;
-        sheet.getCell(`C${currentRow}`).value = 'FIRMA ALMACEN Y FECHA'; sheet.getCell(`C${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`C${currentRow}`).alignment = alignCenter; sheet.getCell(`C${currentRow}`).border = borderOuter;
-        sheet.getCell(`D${currentRow}`).value = 'FIRMA Y NOMBRE RECEPTOR'; sheet.getCell(`D${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`D${currentRow}`).alignment = alignCenter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 57.75;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`C${currentRow}`).border = borderOuter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll;
-
-        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_REDESCARGADO.xlsx`);
-        mostrarToast('✅ Excel re-descargado exitosamente');
-    } catch(e) { mostrarToast('❌ Error re-generando Excel.'); }
-}
-window.reGenerarExcelAlbaran = reGenerarExcelAlbaran;
-
-async function reGenerarExcelAlbaran(id) {
-    const alb = albaranes.find(a => a.id === id);
-    if(!alb) return;
-    
-    mostrarToast('⏳ Descargando Excel...');
-    const lineasBrutas = [];
-    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id);
-    const cabs = cables.filter(c => c.idAlbaranAsociado === id);
-    const subs = subconductos.filter(s => s.idAlbaranAsociado === id);
-    
-    mats.forEach(m => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === m.descripcion.toLowerCase()); lineasBrutas.push({ codigo: match ? match.cod : 'S/N', descripcion: m.descripcion, cantidad: m.cantidad }); });
-    cabs.forEach(c => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === c.tipoCable.toLowerCase()); lineasBrutas.push({ codigo: match ? match.cod : 'S/N', descripcion: c.tipoCable, cantidad: c.metros }); });
-    subs.forEach(s => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === s.tipoSubconducto.toLowerCase()); lineasBrutas.push({ codigo: match ? match.cod : 'S/N', descripcion: s.tipoSubconducto, cantidad: s.metros }); });
-    
-    // 1. Agrupar cantidades para que no se repitan materiales
-    const lineasMap = new Map();
-    lineasBrutas.forEach(lin => {
-        const key = lin.codigo + '|' + lin.descripcion.toUpperCase();
-        if(lineasMap.has(key)) lineasMap.get(key).cantidad += lin.cantidad;
-        else lineasMap.set(key, {...lin, descripcion: lin.descripcion.toUpperCase()});
-    });
-    const lineas = Array.from(lineasMap.values());
-    
-    // 2. Ordenar exactamente como aparecen en el DICCIONARIO_CODIGOS (Albarán Original)
-    lineas.sort((a, b) => {
-        const idxA = DICCIONARIO_CODIGOS.findIndex(c => c.desc.toLowerCase() === a.descripcion.toLowerCase());
-        const idxB = DICCIONARIO_CODIGOS.findIndex(c => c.desc.toLowerCase() === b.descripcion.toLowerCase());
-        const posA = idxA !== -1 ? idxA : 999999;
-        const posB = idxB !== -1 ? idxB : 999999;
-        return posA - posB;
-    });
-
-    if(lineas.length === 0) return mostrarToast('❌ No hay materiales en la base de datos para re-generar el Excel.');
-    
-    try {
-        const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
-        
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
-        sheet.columns = [{ width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 }];
-        
-        const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} }; 
-        const borderOuter = { top: {style:'medium'}, left: {style:'medium'}, bottom: {style:'medium'}, right: {style:'medium'} };
-        const fontTitle = { name: 'Arial', size: 20, bold: true, underline: 'single' }; 
-        const fontHeader = { name: 'Times New Roman', size: 10, bold: true }; 
-        const fontHeaderB6 = { name: 'Times New Roman', size: 12, bold: true };
-        const fontData = { name: 'Arial', size: 10 }; 
-        const fontTableHeader = { name: 'Times New Roman', size: 12, bold: true };
-        const alignCenter = { vertical: 'center', horizontal: 'center' }; 
-        const alignLeft = { vertical: 'center', horizontal: 'left' }; 
-        const fillGris = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFA6A6A6' } };
-
-        sheet.getRow(1).height = 45; 
-        try {
-            if (alb.empresa === 'Elecnor') { const b64_O = await urlToBase64('O+.jpg'); const b64_Elec = await urlToBase64('ELECNOR.jpg'); if (b64_O) { const imgId1 = workbook.addImage({ base64: b64_O, extension: 'jpeg' }); sheet.addImage(imgId1, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); } if (b64_Elec) { const imgId2 = workbook.addImage({ base64: b64_Elec, extension: 'jpeg' }); sheet.addImage(imgId2, { tl: { col: 2.5, row: 0 }, ext: { width: 220, height: 60 } }); } }
-            else if (alb.empresa === 'Zener') { const b64_Zen = await urlToBase64('ZENER.jpg'); if (b64_Zen) { const imgId = workbook.addImage({ base64: b64_Zen, extension: 'jpeg' }); sheet.addImage(imgId, { tl: { col: 2, row: 0 }, ext: { width: 250, height: 50 } }); } }
-        } catch (e) {}
-
-        sheet.getRow(3).height = 36.75;
-        
-        sheet.mergeCells('A3:D3'); const titleCell = sheet.getCell('A3'); titleCell.value = 'CONTROL SALIDAS MATERIAL MASORANGE 509 PLANTA'; titleCell.font = fontTitle; titleCell.alignment = alignCenter; titleCell.border = borderOuter;
-        sheet.getCell('E2').value = '134º'; sheet.getCell('E2').font = { name: 'Arial', size: 10, bold: true }; sheet.getCell('E2').alignment = alignCenter; sheet.getCell('E2').border = borderOuter;
-        sheet.getCell('E3').value = 'V16'; sheet.getCell('E3').font = { name: 'Times New Roman', size: 14, bold: true, underline: 'single' }; sheet.getCell('E3').alignment = alignCenter; sheet.getCell('E3').border = borderOuter;
-        
-        sheet.getRow(4).height = 21.75; sheet.getRow(5).height = 20.25; sheet.getRow(6).height = 20.25; sheet.getRow(7).height = 20.45;
-        sheet.mergeCells('D4:E4'); sheet.mergeCells('D5:E5'); sheet.mergeCells('D6:E6'); sheet.mergeCells('D7:E7');
-
-        let fechaExcel = alb.fecha; if(alb.fecha.includes('-')) { const p = alb.fecha.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
-        
-        const cabecerasInfo = [['A4', 'ID OBRA', 'B4', alb.idObra, 'C4', 'CR Y LATERAL:', 'D4', ''], ['A5', 'POBLACION', 'B5', '', 'C5', 'FECHA:', 'D5', fechaExcel], ['A6', 'ENCARGADO', 'B6', alb.jefeObra, 'C6', 'N ALBARAN', 'D6', ''], ['A7', 'CONTRATA', 'B7', 'REDES CARRERAS S.L.', 'C7', 'CUENTA DE CARGO', 'D7', alb.cuentaCargo]];
-        cabecerasInfo.forEach(row => { let c1 = sheet.getCell(row[0]); c1.value = row[1]; c1.font = fontHeader; c1.alignment = alignCenter; c1.border = borderOuter; let c2 = sheet.getCell(row[2]); c2.value = row[3]; c2.font = row[0] === 'A4' ? fontHeaderB6 : fontHeader; c2.alignment = alignLeft; c2.border = borderOuter; let c3 = sheet.getCell(row[4]); c3.value = row[5]; c3.font = fontHeader; c3.alignment = alignCenter; c3.border = borderOuter; let c4 = sheet.getCell(row[6]); c4.value = row[7]; c4.font = fontHeader; c4.alignment = alignCenter; c4.border = borderOuter; });
-
-        sheet.getRow(9).height = 15.75;
-        sheet.getCell('A9').value = 'CODIGO'; sheet.getCell('A9').font = fontTableHeader; sheet.getCell('A9').alignment = alignLeft; sheet.getCell('A9').fill = fillGris; sheet.getCell('A9').border = borderAll;
-        sheet.mergeCells('B9:D9'); sheet.getCell('B9').value = 'DESCRIPCION'; sheet.getCell('B9').font = fontTableHeader; sheet.getCell('B9').alignment = alignLeft; sheet.getCell('B9').fill = fillGris; sheet.getCell('B9').border = borderAll;
-        sheet.getCell('E9').value = 'Uds/mts'; sheet.getCell('E9').font = fontTableHeader; sheet.getCell('E9').alignment = alignCenter; sheet.getCell('E9').fill = fillGris; sheet.getCell('E9').border = borderAll;
-
-        let currentRow = 10;
-        lineas.forEach(lin => { 
-            sheet.getRow(currentRow).height = 20.1;
-            sheet.getCell(`A${currentRow}`).value = lin.codigo; sheet.getCell(`A${currentRow}`).font = fontData; sheet.getCell(`A${currentRow}`).alignment = alignLeft; sheet.getCell(`A${currentRow}`).border = borderAll; 
-            sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).value = lin.descripcion; sheet.getCell(`B${currentRow}`).font = fontData; sheet.getCell(`B${currentRow}`).alignment = alignLeft; sheet.getCell(`B${currentRow}`).border = borderAll; 
-            sheet.getCell(`E${currentRow}`).value = lin.cantidad; sheet.getCell(`E${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; 
-            currentRow++; 
-        });
-
-        // --- FIRMAS FINALES ---
-        currentRow += 1; 
-        sheet.getRow(currentRow).height = 24.0;
-        sheet.getCell(`A${currentRow}`).value = 'NOMBRE/FIRMA/DNI'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`A${currentRow}`).alignment = alignLeft;
-        sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 16.9;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).value = 'FIRMA AUTORIZADO POR ENCARGADO'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).alignment = alignCenter; sheet.getCell(`A${currentRow}`).border = borderOuter;
-        sheet.getCell(`C${currentRow}`).value = 'FIRMA ALMACEN Y FECHA'; sheet.getCell(`C${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`C${currentRow}`).alignment = alignCenter; sheet.getCell(`C${currentRow}`).border = borderOuter;
-        sheet.getCell(`D${currentRow}`).value = 'FIRMA Y NOMBRE RECEPTOR'; sheet.getCell(`D${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`D${currentRow}`).alignment = alignCenter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 57.75;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`C${currentRow}`).border = borderOuter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll;
-
-        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_REDESCARGADO.xlsx`);
-        mostrarToast('✅ Excel re-descargado exitosamente');
-    } catch(e) { mostrarToast('❌ Error re-generando Excel.'); }
-}
-window.reGenerarExcelAlbaran = reGenerarExcelAlbaran;
-
-async function reGenerarExcelAlbaran(id) {
-    const alb = albaranes.find(a => a.id === id);
-    if(!alb) return;
-    
-    mostrarToast('⏳ Descargando Excel...');
-    const lineas = [];
-    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id);
-    const cabs = cables.filter(c => c.idAlbaranAsociado === id);
-    const subs = subconductos.filter(s => s.idAlbaranAsociado === id);
-    
-    mats.forEach(m => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === m.descripcion.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: m.descripcion, cantidad: m.cantidad }); });
-    cabs.forEach(c => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === c.tipoCable.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: c.tipoCable, cantidad: c.metros }); });
-    subs.forEach(s => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === s.tipoSubconducto.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: s.tipoSubconducto, cantidad: s.metros }); });
-    
-    if(lineas.length === 0) return mostrarToast('❌ No hay materiales en la base de datos para re-generar el Excel.');
-    
-    try {
-        const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
-        
-        // Centrado Vertical y Horizontal al Imprimir
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
-        
-        sheet.columns = [{ width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 }];
-        const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} }; 
-        const borderOuter = { top: {style:'medium'}, left: {style:'medium'}, bottom: {style:'medium'}, right: {style:'medium'} };
-        const fontTitle = { name: 'Arial', size: 20, bold: true, underline: 'single' }; 
-        const fontHeader = { name: 'Times New Roman', size: 10, bold: true }; 
-        const fontHeaderB6 = { name: 'Times New Roman', size: 12, bold: true };
-        const fontData = { name: 'Arial', size: 10 }; 
-        const fontTableHeader = { name: 'Times New Roman', size: 12, bold: true };
-        const alignCenter = { vertical: 'center', horizontal: 'center' }; 
-        const alignLeft = { vertical: 'center', horizontal: 'left' }; 
-        const fillGris = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFA6A6A6' } };
-
-        sheet.getRow(1).height = 45; 
-        try {
-            if (alb.empresa === 'Elecnor') { const b64_O = await urlToBase64('O+.jpg'); const b64_Elec = await urlToBase64('ELECNOR.jpg'); if (b64_O) { const imgId1 = workbook.addImage({ base64: b64_O, extension: 'jpeg' }); sheet.addImage(imgId1, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); } if (b64_Elec) { const imgId2 = workbook.addImage({ base64: b64_Elec, extension: 'jpeg' }); sheet.addImage(imgId2, { tl: { col: 2.5, row: 0 }, ext: { width: 220, height: 60 } }); } }
-            else if (alb.empresa === 'Zener') { const b64_Zen = await urlToBase64('ZENER.jpg'); if (b64_Zen) { const imgId = workbook.addImage({ base64: b64_Zen, extension: 'jpeg' }); sheet.addImage(imgId, { tl: { col: 2, row: 0 }, ext: { width: 250, height: 50 } }); } }
-        } catch (e) {}
-
-        sheet.getRow(3).height = 36.75;
-        
-        sheet.mergeCells('A3:D3'); const titleCell = sheet.getCell('A3'); titleCell.value = 'CONTROL SALIDAS MATERIAL MASORANGE 509 PLANTA'; titleCell.font = fontTitle; titleCell.alignment = alignCenter; titleCell.border = borderOuter;
-        sheet.getCell('E2').value = '134º'; sheet.getCell('E2').font = { name: 'Arial', size: 10, bold: true }; sheet.getCell('E2').alignment = alignCenter; sheet.getCell('E2').border = borderOuter;
-        sheet.getCell('E3').value = 'V16'; sheet.getCell('E3').font = { name: 'Times New Roman', size: 14, bold: true, underline: 'single' }; sheet.getCell('E3').alignment = alignCenter; sheet.getCell('E3').border = borderOuter;
-        
-        sheet.getRow(4).height = 21.75; sheet.getRow(5).height = 20.25; sheet.getRow(6).height = 20.25; sheet.getRow(7).height = 20.45;
-        sheet.mergeCells('D4:E4'); sheet.mergeCells('D5:E5'); sheet.mergeCells('D6:E6'); sheet.mergeCells('D7:E7');
-
-        let fechaExcel = alb.fecha; if(alb.fecha.includes('-')) { const p = alb.fecha.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
-        
-        const cabecerasInfo = [['A4', 'ID OBRA', 'B4', alb.idObra, 'C4', 'CR Y LATERAL:', 'D4', ''], ['A5', 'POBLACION', 'B5', '', 'C5', 'FECHA:', 'D5', fechaExcel], ['A6', 'ENCARGADO', 'B6', alb.jefeObra, 'C6', 'N ALBARAN', 'D6', ''], ['A7', 'CONTRATA', 'B7', 'REDES CARRERAS S.L.', 'C7', 'CUENTA DE CARGO', 'D7', alb.cuentaCargo]];
-        cabecerasInfo.forEach(row => { let c1 = sheet.getCell(row[0]); c1.value = row[1]; c1.font = fontHeader; c1.alignment = alignCenter; c1.border = borderOuter; let c2 = sheet.getCell(row[2]); c2.value = row[3]; c2.font = row[0] === 'A4' ? fontHeaderB6 : fontHeader; c2.alignment = alignLeft; c2.border = borderOuter; let c3 = sheet.getCell(row[4]); c3.value = row[5]; c3.font = fontHeader; c3.alignment = alignCenter; c3.border = borderOuter; let c4 = sheet.getCell(row[6]); c4.value = row[7]; c4.font = fontHeader; c4.alignment = alignCenter; c4.border = borderOuter; });
-
-        sheet.getRow(9).height = 15.75;
-        sheet.getCell('A9').value = 'CODIGO'; sheet.getCell('A9').font = fontTableHeader; sheet.getCell('A9').alignment = alignLeft; sheet.getCell('A9').fill = fillGris; sheet.getCell('A9').border = borderAll;
-        sheet.mergeCells('B9:D9'); sheet.getCell('B9').value = 'DESCRIPCION'; sheet.getCell('B9').font = fontTableHeader; sheet.getCell('B9').alignment = alignLeft; sheet.getCell('B9').fill = fillGris; sheet.getCell('B9').border = borderAll;
-        sheet.getCell('E9').value = 'Uds/mts'; sheet.getCell('E9').font = fontTableHeader; sheet.getCell('E9').alignment = alignCenter; sheet.getCell('E9').fill = fillGris; sheet.getCell('E9').border = borderAll;
-
-        let currentRow = 10;
-        lineas.forEach(lin => { 
-            sheet.getRow(currentRow).height = 20.1;
-            sheet.getCell(`A${currentRow}`).value = lin.codigo; sheet.getCell(`A${currentRow}`).font = fontData; sheet.getCell(`A${currentRow}`).alignment = alignLeft; sheet.getCell(`A${currentRow}`).border = borderAll; 
-            sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).value = lin.descripcion; sheet.getCell(`B${currentRow}`).font = fontData; sheet.getCell(`B${currentRow}`).alignment = alignLeft; sheet.getCell(`B${currentRow}`).border = borderAll; 
-            sheet.getCell(`E${currentRow}`).value = lin.cantidad; sheet.getCell(`E${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; 
-            currentRow++; 
-        });
-
-        // --- FIRMAS FINALES (LÍNEAS GRUESAS Y NEGRITA) ---
-        currentRow += 1; 
-        sheet.getRow(currentRow).height = 24.0;
-        sheet.getCell(`A${currentRow}`).value = 'NOMBRE/FIRMA/DNI'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`A${currentRow}`).alignment = alignLeft;
-        sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 16.9;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).value = 'FIRMA AUTORIZADO POR ENCARGADO'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).alignment = alignCenter; sheet.getCell(`A${currentRow}`).border = borderOuter;
-        sheet.getCell(`C${currentRow}`).value = 'FIRMA ALMACEN Y FECHA'; sheet.getCell(`C${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`C${currentRow}`).alignment = alignCenter; sheet.getCell(`C${currentRow}`).border = borderOuter;
-        sheet.getCell(`D${currentRow}`).value = 'FIRMA Y NOMBRE RECEPTOR'; sheet.getCell(`D${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`D${currentRow}`).alignment = alignCenter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 57.75;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`C${currentRow}`).border = borderOuter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll;
-
-        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_REDESCARGADO.xlsx`);
-        mostrarToast('✅ Excel re-descargado exitosamente');
-    } catch(e) { mostrarToast('❌ Error re-generando Excel.'); }
-}
-window.reGenerarExcelAlbaran = reGenerarExcelAlbaran;
-
-async function reGenerarExcelAlbaran(id) {
-    const alb = albaranes.find(a => a.id === id);
-    if(!alb) return;
-    
-    mostrarToast('⏳ Descargando Excel...');
-    const lineas = [];
-    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id);
-    const cabs = cables.filter(c => c.idAlbaranAsociado === id);
-    const subs = subconductos.filter(s => s.idAlbaranAsociado === id);
-    
-    mats.forEach(m => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === m.descripcion.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: m.descripcion, cantidad: m.cantidad }); });
-    cabs.forEach(c => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === c.tipoCable.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: c.tipoCable, cantidad: c.metros }); });
-    subs.forEach(s => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === s.tipoSubconducto.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: s.tipoSubconducto, cantidad: s.metros }); });
-    
-    if(lineas.length === 0) return mostrarToast('❌ No hay materiales en la base de datos para re-generar el Excel.');
-    
-    try {
-        const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
-        
-        // Configuración exacta para Impresión (B/N, 1 página A4, Centrado Horizontal)
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
-        
-        sheet.columns = [{ width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 }];
-        const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} }; 
-        const borderOuter = { top: {style:'medium'}, left: {style:'medium'}, bottom: {style:'medium'}, right: {style:'medium'} };
-        const fontTitle = { name: 'Arial', size: 20, bold: true, underline: 'single' }; 
-        const fontHeader = { name: 'Times New Roman', size: 10, bold: true }; 
-        const fontHeaderB6 = { name: 'Times New Roman', size: 12, bold: true };
-        const fontData = { name: 'Arial', size: 10 }; 
-        const fontTableHeader = { name: 'Times New Roman', size: 12, bold: true };
-        const alignCenter = { vertical: 'center', horizontal: 'center' }; 
-        const alignLeft = { vertical: 'center', horizontal: 'left' }; 
-        const fillGris = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFA6A6A6' } };
-
-        sheet.getRow(1).height = 40; 
-        try {
-            if (alb.empresa === 'Elecnor') { const b64_O = await urlToBase64('O+.jpg'); const b64_Elec = await urlToBase64('ELECNOR.jpg'); if (b64_O) { const imgId1 = workbook.addImage({ base64: b64_O, extension: 'jpeg' }); sheet.addImage(imgId1, { tl: { col: 2, row: 0 }, ext: { width: 120, height: 35 } }); } if (b64_Elec) { const imgId2 = workbook.addImage({ base64: b64_Elec, extension: 'jpeg' }); sheet.addImage(imgId2, { tl: { col: 3, row: 0 }, ext: { width: 120, height: 35 } }); } }
-            else if (alb.empresa === 'Zener') { const b64_Zen = await urlToBase64('ZENER.jpg'); if (b64_Zen) { const imgId = workbook.addImage({ base64: b64_Zen, extension: 'jpeg' }); sheet.addImage(imgId, { tl: { col: 2, row: 0 }, ext: { width: 200, height: 40 } }); } }
-        } catch (e) {}
-
-        sheet.getRow(4).height = 13.5;
-        sheet.getRow(5).height = 36.75;
-        
-        sheet.mergeCells('A5:D5'); const titleCell = sheet.getCell('A5'); titleCell.value = 'CONTROL SALIDAS MATERIAL MASORANGE 509 PLANTA'; titleCell.font = fontTitle; titleCell.alignment = alignCenter; titleCell.border = borderOuter;
-        sheet.getCell('E4').value = '134º'; sheet.getCell('E4').font = { name: 'Arial', size: 10, bold: true }; sheet.getCell('E4').alignment = alignCenter; sheet.getCell('E4').border = borderOuter;
-        sheet.getCell('E5').value = 'V15'; sheet.getCell('E5').font = { name: 'Arial', size: 10, bold: true, underline: 'single' }; sheet.getCell('E5').alignment = alignCenter; sheet.getCell('E5').border = borderOuter;
-        
-        sheet.getRow(6).height = 21.75; sheet.getRow(7).height = 20.25; sheet.getRow(8).height = 20.25; sheet.getRow(9).height = 20.45;
-        sheet.mergeCells('D6:E6'); sheet.mergeCells('D7:E7'); sheet.mergeCells('D8:E8'); sheet.mergeCells('D9:E9');
-
-        let fechaExcel = alb.fecha; if(alb.fecha.includes('-')) { const p = alb.fecha.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
-        
-        const cabecerasInfo = [['A6', 'ID OBRA', 'B6', alb.idObra, 'C6', 'CR Y LATERAL:', 'D6', ''], ['A7', 'POBLACION', 'B7', '', 'C7', 'FECHA:', 'D7', fechaExcel], ['A8', 'ENCARGADO', 'B8', alb.jefeObra, 'C8', 'N ALBARAN', 'D8', ''], ['A9', 'CONTRATA', 'B9', 'REDES CARRERAS S.L.', 'C9', 'CUENTA DE CARGO', 'D9', alb.cuentaCargo]];
-        cabecerasInfo.forEach(row => { let c1 = sheet.getCell(row[0]); c1.value = row[1]; c1.font = fontHeader; c1.alignment = alignCenter; c1.border = borderOuter; let c2 = sheet.getCell(row[2]); c2.value = row[3]; c2.font = row[0] === 'A6' ? fontHeaderB6 : fontHeader; c2.alignment = alignLeft; c2.border = borderOuter; let c3 = sheet.getCell(row[4]); c3.value = row[5]; c3.font = fontHeader; c3.alignment = alignCenter; c3.border = borderOuter; let c4 = sheet.getCell(row[6]); c4.value = row[7]; c4.font = fontHeader; c4.alignment = alignCenter; c4.border = borderOuter; });
-
-        sheet.getRow(10).height = 10;
-
-        sheet.getRow(11).height = 15.75;
-        sheet.getCell('A11').value = 'CODIGO'; sheet.getCell('A11').font = fontTableHeader; sheet.getCell('A11').alignment = alignLeft; sheet.getCell('A11').fill = fillGris; sheet.getCell('A11').border = borderAll;
-        sheet.mergeCells('B11:D11'); sheet.getCell('B11').value = 'DESCRIPCION'; sheet.getCell('B11').font = fontTableHeader; sheet.getCell('B11').alignment = alignLeft; sheet.getCell('B11').fill = fillGris; sheet.getCell('B11').border = borderAll;
-        sheet.getCell('E11').value = 'Uds/mts'; sheet.getCell('E11').font = fontTableHeader; sheet.getCell('E11').alignment = alignCenter; sheet.getCell('E11').fill = fillGris; sheet.getCell('E11').border = borderAll;
-
-        let currentRow = 12;
-        lineas.forEach(lin => { 
-            sheet.getRow(currentRow).height = 20.1;
-            sheet.getCell(`A${currentRow}`).value = lin.codigo; sheet.getCell(`A${currentRow}`).font = fontData; sheet.getCell(`A${currentRow}`).alignment = alignLeft; sheet.getCell(`A${currentRow}`).border = borderAll; 
-            sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).value = lin.descripcion; sheet.getCell(`B${currentRow}`).font = fontData; sheet.getCell(`B${currentRow}`).alignment = alignLeft; sheet.getCell(`B${currentRow}`).border = borderAll; 
-            sheet.getCell(`E${currentRow}`).value = lin.cantidad; sheet.getCell(`E${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; 
-            currentRow++; 
-        });
-
-        // --- FIRMAS FINALES (LÍNEAS GRUESAS Y NEGRITA) ---
-        currentRow += 1; 
-        sheet.getRow(currentRow).height = 24.0;
-        sheet.getCell(`A${currentRow}`).value = 'NOMBRE/FIRMA/DNI'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`A${currentRow}`).alignment = alignLeft;
-        sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 16.9;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).value = 'FIRMA AUTORIZADO POR ENCARGADO'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).alignment = alignCenter; sheet.getCell(`A${currentRow}`).border = borderOuter;
-        sheet.getCell(`C${currentRow}`).value = 'FIRMA ALMACEN Y FECHA'; sheet.getCell(`C${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`C${currentRow}`).alignment = alignCenter; sheet.getCell(`C${currentRow}`).border = borderOuter;
-        sheet.getCell(`D${currentRow}`).value = 'FIRMA Y NOMBRE RECEPTOR'; sheet.getCell(`D${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`D${currentRow}`).alignment = alignCenter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 57.75;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).border = borderOuter; sheet.getCell(`C${currentRow}`).border = borderOuter; sheet.getCell(`D${currentRow}`).border = borderOuter;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll;
-
-        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_REDESCARGADO.xlsx`);
-        mostrarToast('✅ Excel re-descargado exitosamente');
-    } catch(e) { mostrarToast('❌ Error re-generando Excel.'); }
-}
-window.reGenerarExcelAlbaran = reGenerarExcelAlbaran;
-
-async function reGenerarExcelAlbaran(id) {
-    const alb = albaranes.find(a => a.id === id);
-    if(!alb) return;
-    
-    mostrarToast('⏳ Descargando Excel...');
-    const lineas = [];
-    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id);
-    const cabs = cables.filter(c => c.idAlbaranAsociado === id);
-    const subs = subconductos.filter(s => s.idAlbaranAsociado === id);
-    
-    mats.forEach(m => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === m.descripcion.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: m.descripcion, cantidad: m.cantidad }); });
-    cabs.forEach(c => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === c.tipoCable.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: c.tipoCable, cantidad: c.metros }); });
-    subs.forEach(s => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === s.tipoSubconducto.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: s.tipoSubconducto, cantidad: s.metros }); });
-    
-    if(lineas.length === 0) return mostrarToast('❌ No hay materiales en la base de datos para re-generar el Excel.');
-    
-    try {
-        const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
-        
-        // Configuración exacta para Impresión (B/N, 1 página A4)
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
-        
-        sheet.columns = [{ width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 }];
-        const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} }; 
-        const borderOuter = { top: {style:'medium'}, left: {style:'medium'}, bottom: {style:'medium'}, right: {style:'medium'} };
-        const fontTitle = { name: 'Arial', size: 20, bold: true, underline: 'single' }; 
-        const fontHeader = { name: 'Times New Roman', size: 10, bold: true }; 
-        const fontHeaderB6 = { name: 'Times New Roman', size: 12, bold: true };
-        const fontData = { name: 'Arial', size: 10 }; 
-        const fontTableHeader = { name: 'Times New Roman', size: 12, bold: true };
-        const alignCenter = { vertical: 'center', horizontal: 'center' }; 
-        const alignLeft = { vertical: 'center', horizontal: 'left' }; 
-        const fillGris = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFA6A6A6' } };
-
-        sheet.getRow(1).height = 40; 
-        try {
-            if (alb.empresa === 'Elecnor') { const b64_O = await urlToBase64('O+.jpg'); const b64_Elec = await urlToBase64('ELECNOR.jpg'); if (b64_O) { const imgId1 = workbook.addImage({ base64: b64_O, extension: 'jpeg' }); sheet.addImage(imgId1, { tl: { col: 1, row: 0 }, ext: { width: 150, height: 40 } }); } if (b64_Elec) { const imgId2 = workbook.addImage({ base64: b64_Elec, extension: 'jpeg' }); sheet.addImage(imgId2, { tl: { col: 3, row: 0 }, ext: { width: 150, height: 40 } }); } }
-            else if (alb.empresa === 'Zener') { const b64_Zen = await urlToBase64('ZENER.jpg'); if (b64_Zen) { const imgId = workbook.addImage({ base64: b64_Zen, extension: 'jpeg' }); sheet.addImage(imgId, { tl: { col: 2, row: 0 }, ext: { width: 200, height: 40 } }); } }
-        } catch (e) {}
-
-        sheet.getRow(4).height = 13.5;
-        sheet.getRow(5).height = 36.75;
-        
-        sheet.mergeCells('A5:D5'); const titleCell = sheet.getCell('A5'); titleCell.value = 'CONTROL SALIDAS MATERIAL MASORANGE 509 PLANTA'; titleCell.font = fontTitle; titleCell.alignment = alignCenter; titleCell.border = borderOuter;
-        sheet.getCell('E4').value = '134º'; sheet.getCell('E4').font = { name: 'Arial', size: 10, bold: true }; sheet.getCell('E4').alignment = alignCenter; sheet.getCell('E4').border = borderOuter;
-        sheet.getCell('E5').value = 'V15'; sheet.getCell('E5').font = { name: 'Arial', size: 10, bold: true, underline: 'single' }; sheet.getCell('E5').alignment = alignCenter; sheet.getCell('E5').border = borderOuter;
-        
-        sheet.getRow(6).height = 21.75; sheet.getRow(7).height = 20.25; sheet.getRow(8).height = 20.25; sheet.getRow(9).height = 20.45;
-        sheet.mergeCells('D6:E6'); sheet.mergeCells('D7:E7'); sheet.mergeCells('D8:E8'); sheet.mergeCells('D9:E9');
-
-        let fechaExcel = alb.fecha; if(alb.fecha.includes('-')) { const p = alb.fecha.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
-        
-        const cabecerasInfo = [['A6', 'ID OBRA', 'B6', alb.idObra, 'C6', 'CR Y LATERAL:', 'D6', ''], ['A7', 'POBLACION', 'B7', '', 'C7', 'FECHA:', 'D7', fechaExcel], ['A8', 'ENCARGADO', 'B8', alb.jefeObra, 'C8', 'N ALBARAN', 'D8', ''], ['A9', 'CONTRATA', 'B9', 'REDES CARRERAS S.L.', 'C9', 'CUENTA DE CARGO', 'D9', alb.cuentaCargo]];
-        cabecerasInfo.forEach(row => { let c1 = sheet.getCell(row[0]); c1.value = row[1]; c1.font = fontHeader; c1.alignment = alignCenter; c1.border = borderOuter; let c2 = sheet.getCell(row[2]); c2.value = row[3]; c2.font = row[0] === 'A6' ? fontHeaderB6 : fontHeader; c2.alignment = alignLeft; c2.border = borderOuter; let c3 = sheet.getCell(row[4]); c3.value = row[5]; c3.font = fontHeader; c3.alignment = alignCenter; c3.border = borderOuter; let c4 = sheet.getCell(row[6]); c4.value = row[7]; c4.font = fontHeader; c4.alignment = alignCenter; c4.border = borderOuter; });
-
-        sheet.getRow(10).height = 10;
-
-        sheet.getRow(11).height = 15.75;
-        sheet.getCell('A11').value = 'CODIGO'; sheet.getCell('A11').font = fontTableHeader; sheet.getCell('A11').alignment = alignLeft; sheet.getCell('A11').fill = fillGris; sheet.getCell('A11').border = borderAll;
-        sheet.mergeCells('B11:D11'); sheet.getCell('B11').value = 'DESCRIPCION'; sheet.getCell('B11').font = fontTableHeader; sheet.getCell('B11').alignment = alignLeft; sheet.getCell('B11').fill = fillGris; sheet.getCell('B11').border = borderAll;
-        sheet.getCell('E11').value = 'Uds/mts'; sheet.getCell('E11').font = fontTableHeader; sheet.getCell('E11').alignment = alignCenter; sheet.getCell('E11').fill = fillGris; sheet.getCell('E11').border = borderAll;
-
-        let currentRow = 12;
-        lineas.forEach(lin => { 
-            sheet.getRow(currentRow).height = 20.1;
-            sheet.getCell(`A${currentRow}`).value = lin.codigo; sheet.getCell(`A${currentRow}`).font = fontData; sheet.getCell(`A${currentRow}`).alignment = alignLeft; sheet.getCell(`A${currentRow}`).border = borderAll; 
-            sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).value = lin.descripcion; sheet.getCell(`B${currentRow}`).font = fontData; sheet.getCell(`B${currentRow}`).alignment = alignLeft; sheet.getCell(`B${currentRow}`).border = borderAll; 
-            sheet.getCell(`E${currentRow}`).value = lin.cantidad; sheet.getCell(`E${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; 
-            currentRow++; 
-        });
-
-        // --- FIRMAS FINALES ---
-        currentRow += 1; 
-        sheet.getRow(currentRow).height = 24.0;
-        sheet.getCell(`A${currentRow}`).value = 'NOMBRE/FIRMA/DNI'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).border = borderAll; sheet.getCell(`A${currentRow}`).alignment = alignLeft;
-        sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).border = borderAll;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 16.9;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).value = 'FIRMA AUTORIZADO POR ENCARGADO'; sheet.getCell(`A${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`A${currentRow}`).alignment = alignCenter; sheet.getCell(`A${currentRow}`).border = borderAll;
-        sheet.getCell(`C${currentRow}`).value = 'FIRMA ALMACEN Y FECHA'; sheet.getCell(`C${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`C${currentRow}`).alignment = alignCenter; sheet.getCell(`C${currentRow}`).border = borderAll;
-        sheet.getCell(`D${currentRow}`).value = '                    FIRMA Y NOMBRE RECEPTOR'; sheet.getCell(`D${currentRow}`).font = { name: 'Arial', size: 10, bold: true }; sheet.getCell(`D${currentRow}`).alignment = alignCenter; sheet.getCell(`D${currentRow}`).border = borderAll;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        
-        sheet.getRow(currentRow).height = 57.75;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).border = borderAll; sheet.getCell(`C${currentRow}`).border = borderAll; sheet.getCell(`D${currentRow}`).border = borderAll;
-        sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll;
-
-        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_REDESCARGADO.xlsx`);
-        mostrarToast('✅ Excel re-descargado exitosamente');
-    } catch(e) { mostrarToast('❌ Error re-generando Excel.'); }
-}
-window.reGenerarExcelAlbaran = reGenerarExcelAlbaran;
-
-// ============================================================================
-// ===== RESTO DEL CÓDIGO INTACTO =============================================
-// ============================================================================
 
 function abrirModalEditarAlbaran(id) {
     albaranSeleccionado = albaranes.find(a => a.id === id);
@@ -1550,71 +821,128 @@ function abrirModalEditarAlbaran(id) {
     document.getElementById('editJefeObra').value = albaranSeleccionado.jefeObra || '';
     document.getElementById('editObservaciones').value = albaranSeleccionado.observaciones || '';
     
+    const formBody = document.getElementById('formEditarAlbaran');
+
+    // Contenedor de edición de materiales del albarán
+    let matContainer = document.getElementById('editarMaterialesAlbaranContainer');
+    if (!matContainer) {
+        matContainer = document.createElement('div');
+        matContainer.id = 'editarMaterialesAlbaranContainer';
+        matContainer.style.marginTop = '16px';
+        matContainer.style.padding = '12px';
+        matContainer.style.background = 'var(--bg-system)';
+        matContainer.style.borderRadius = '10px';
+        matContainer.style.border = '1px solid #E5E5EA';
+        formBody.insertBefore(matContainer, formBody.querySelector('.form-actions'));
+    }
+
+    // Recopilar materiales actuales de este albarán (> 0)
+    const itemsMap = new Map();
+    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id && (parseFloat(m.cantidad) || 0) > 0);
+    const cabs = cables.filter(c => c.idAlbaranAsociado === id && (parseFloat(c.metros) || 0) > 0);
+    const subs = subconductos.filter(s => s.idAlbaranAsociado === id && (parseFloat(s.metros) || 0) > 0);
+
+    [...cabs, ...subs, ...mats].forEach(item => {
+        const desc = item.descripcion || item.tipoCable || item.tipoSubconducto;
+        const cant = parseInt(item.cantidad !== undefined ? item.cantidad : item.metros) || 0;
+        if (cant <= 0) return;
+        const match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === desc.toLowerCase());
+        const cod = match ? match.cod : 'S/N';
+        const key = cod + '|' + desc.toLowerCase();
+        if (itemsMap.has(key)) itemsMap.get(key).cant += cant;
+        else itemsMap.set(key, { cod, desc: match ? match.desc : desc, cant, row: match ? match.row : 9999 });
+    });
+
+    const itemsOrdenados = Array.from(itemsMap.values()).sort((a, b) => a.row - b.row);
+    const filasHtml = itemsOrdenados.map(it => renderFilaEdicionMaterial(it.cod, it.desc, it.cant)).join('');
+
+    const opcionesCatalogo = DICCIONARIO_CODIGOS
+        .filter(d => d.tipo !== 'cabecera')
+        .map((d, idx) => `<option value="${idx}">${d.cod} - ${d.desc}</option>`)
+        .join('');
+
+    matContainer.innerHTML = `
+        <h4 style="margin: 0 0 10px 0; font-size: 14px; color: var(--text-primary);">📦 Materiales del Albarán (Editar o Añadir)</h4>
+        <div style="max-height: 240px; overflow-y: auto; background: #fff; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 12px;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f0f0f5; font-size: 11px; text-align: left;">
+                        <th style="padding: 6px;">CÓD.</th>
+                        <th style="padding: 6px;">DESCRIPCIÓN</th>
+                        <th style="padding: 6px; text-align: center;">UDS/MTS</th>
+                        <th style="padding: 6px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="tablaEditarMaterialesBody">
+                    ${filasHtml}
+                </tbody>
+            </table>
+        </div>
+        <div style="background: #fff; padding: 10px; border-radius: 8px; border: 1px dashed #bbb;">
+            <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 6px;">➕ Añadir material del catálogo V16:</label>
+            <input type="text" id="filtroSelectEditMat" placeholder="🔍 Filtrar catálogo por código o nombre..." oninput="filtrarOpcionesNuevoMatAlbaran()" style="width: 100%; padding: 6px 8px; margin-bottom: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px;">
+            <div style="display: flex; gap: 6px; align-items: center;">
+                <select id="selectNuevoMatAlbaran" style="flex: 1; padding: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; max-width: 70%;">
+                    ${opcionesCatalogo}
+                </select>
+                <input type="number" id="cantNuevoMatAlbaran" min="1" step="1" value="1" oninput="this.value = this.value.replace(/[^0-9]/g, '')" style="width: 65px; padding: 6px; border: 1px solid #ccc; border-radius: 6px; text-align: center;">
+                <button type="button" class="btn btn-info" style="padding: 6px 10px; font-size: 12px;" onclick="agregarMaterialEnEdicionAlbaran()">Añadir</button>
+            </div>
+        </div>
+    `;
+
     let container = document.getElementById('descargarDeNuevoContainer');
     if(!container) {
         container = document.createElement('div');
         container.id = 'descargarDeNuevoContainer';
-        container.style.marginTop = "16px";
-        const formBody = document.getElementById('formEditarAlbaran');
+        container.style.marginTop = "12px";
         formBody.insertBefore(container, formBody.querySelector('.form-actions'));
     }
-    container.innerHTML = `<button type="button" class="btn btn-info w-100" onclick="reGenerarExcelAlbaran('${id}')">⬇️ Volver a Descargar Excel Original</button>`;
+    container.innerHTML = `<button type="button" class="btn btn-info w-100" onclick="reGenerarExcelAlbaran('${id}')">⬇️ Volver a Descargar Excel V16 Actualizado</button>`;
     
     document.getElementById('modalEditarAlbaran').classList.add('active');
 }
 window.abrirModalEditarAlbaran = abrirModalEditarAlbaran;
 
-async function reGenerarExcelAlbaran(id) {
-    const alb = albaranes.find(a => a.id === id);
-    if(!alb) return;
-    
-    mostrarToast('⏳ Descargando Excel...');
-    const lineas = [];
-    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id);
-    const cabs = cables.filter(c => c.idAlbaranAsociado === id);
-    const subs = subconductos.filter(s => s.idAlbaranAsociado === id);
-    
-    mats.forEach(m => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === m.descripcion.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: m.descripcion, cantidad: m.cantidad }); });
-    cabs.forEach(c => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === c.tipoCable.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: c.tipoCable, cantidad: c.metros }); });
-    subs.forEach(s => { let match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === s.tipoSubconducto.toLowerCase()); lineas.push({ codigo: match ? match.cod : 'S/N', descripcion: s.tipoSubconducto, cantidad: s.metros }); });
-    
-    if(lineas.length === 0) return mostrarToast('❌ No hay materiales en la base de datos para re-generar el Excel.');
-    
-    try {
-        const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
-        sheet.columns = [{ width: 25 }, { width: 35 }, { width: 20 }, { width: 35 }, { width: 12 }];
-        const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} }; const fontTitle = { name: 'Arial', size: 14, bold: true, underline: true }; const fontHeader = { name: 'Arial', size: 10, bold: true }; const fontData = { name: 'Arial', size: 10 }; const alignCenter = { vertical: 'middle', horizontal: 'center' }; const alignLeft = { vertical: 'middle', horizontal: 'left' }; const fillGris = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFB0B0B0' } };
-
-        sheet.getRow(1).height = 40; 
-        try {
-            if (alb.empresa === 'Elecnor') { const b64_O = await urlToBase64('O+.jpg'); const b64_Elec = await urlToBase64('ELECNOR.jpg'); if (b64_O) { const imgId1 = workbook.addImage({ base64: b64_O, extension: 'jpeg' }); sheet.addImage(imgId1, { tl: { col: 1, row: 0 }, ext: { width: 150, height: 40 } }); } if (b64_Elec) { const imgId2 = workbook.addImage({ base64: b64_Elec, extension: 'jpeg' }); sheet.addImage(imgId2, { tl: { col: 3, row: 0 }, ext: { width: 150, height: 40 } }); } }
-            else if (alb.empresa === 'Zener') { const b64_Zen = await urlToBase64('ZENER.jpg'); if (b64_Zen) { const imgId = workbook.addImage({ base64: b64_Zen, extension: 'jpeg' }); sheet.addImage(imgId, { tl: { col: 2, row: 0 }, ext: { width: 200, height: 40 } }); } }
-        } catch (e) {}
-
-        sheet.mergeCells('A4:D4'); const titleCell = sheet.getCell('A4'); titleCell.value = 'CONTROL SALIDAS MATERIAL MASORANGE 509 PLANTA'; titleCell.font = fontTitle; titleCell.alignment = alignCenter;
-        sheet.getCell('E3').value = '134º'; sheet.getCell('E3').font = fontHeader; sheet.getCell('E3').alignment = alignCenter; sheet.getCell('E3').border = borderAll;
-        sheet.getCell('E4').value = 'V15'; sheet.getCell('E4').font = {name:'Arial', size:10, bold:true, underline:true}; sheet.getCell('E4').alignment = alignCenter; sheet.getCell('E4').border = borderAll;
-        
-        let fechaExcel = alb.fecha; if(alb.fecha.includes('-')) { const p = alb.fecha.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
-        const cabecerasInfo = [['A5', 'ID OBRA', 'B5', alb.idObra, 'C5', 'CR Y LATERAL:', 'D5', ''], ['A6', 'POBLACION', 'B6', '', 'C6', 'FECHA:', 'D6', fechaExcel], ['A7', 'ENCARGADO', 'B7', alb.jefeObra, 'C7', 'N ALBARAN', 'D7', ''], ['A8', 'CONTRATA', 'B8', 'REDES CARRERAS S.L.', 'C8', 'CUENTA DE CARGO', 'D8', alb.cuentaCargo]];
-        cabecerasInfo.forEach(row => { let c1 = sheet.getCell(row[0]); c1.value = row[1]; c1.font = fontHeader; c1.alignment = alignCenter; c1.border = borderAll; let c2 = sheet.getCell(row[2]); c2.value = row[3]; c2.font = fontData; c2.alignment = alignLeft; c2.border = borderAll; let c3 = sheet.getCell(row[4]); c3.value = row[5]; c3.font = fontHeader; c3.alignment = alignCenter; c3.border = borderAll; let c4 = sheet.getCell(row[6]); c4.value = row[7]; c4.font = fontData; c4.alignment = alignCenter; c4.border = borderAll; });
-
-        sheet.getCell('A10').value = 'CODIGO'; sheet.getCell('A10').font = fontHeader; sheet.getCell('A10').alignment = alignLeft; sheet.getCell('A10').fill = fillGris; sheet.getCell('A10').border = borderAll;
-        sheet.mergeCells('B10:D10'); sheet.getCell('B10').value = 'DESCRIPCION'; sheet.getCell('B10').font = fontHeader; sheet.getCell('B10').alignment = alignLeft; sheet.getCell('B10').fill = fillGris; sheet.getCell('B10').border = borderAll;
-        sheet.getCell('E10').value = 'Uds/mts'; sheet.getCell('E10').font = fontHeader; sheet.getCell('E10').alignment = alignCenter; sheet.getCell('E10').fill = fillGris; sheet.getCell('E10').border = borderAll;
-
-        let currentRow = 11;
-        lineas.forEach(lin => { sheet.getCell(`A${currentRow}`).value = lin.codigo; sheet.getCell(`A${currentRow}`).font = fontData; sheet.getCell(`A${currentRow}`).border = borderAll; sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).value = lin.descripcion; sheet.getCell(`B${currentRow}`).font = fontData; sheet.getCell(`B${currentRow}`).border = borderAll; sheet.getCell(`E${currentRow}`).value = lin.cantidad; sheet.getCell(`E${currentRow}`).font = fontData; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++; });
-
-        sheet.getCell(`A${currentRow}`).value = 'NOMBRE/FIRMA/DNI'; sheet.getCell(`A${currentRow}`).font = fontHeader; sheet.getCell(`A${currentRow}`).border = borderAll; sheet.getCell(`A${currentRow}`).alignment = alignLeft; sheet.mergeCells(`B${currentRow}:D${currentRow}`); sheet.getCell(`B${currentRow}`).border = borderAll; sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).value = 'FIRMA AUTORIZADO POR ENCARGADO'; sheet.getCell(`A${currentRow}`).font = fontHeader; sheet.getCell(`A${currentRow}`).alignment = alignCenter; sheet.getCell(`A${currentRow}`).border = borderAll; sheet.getCell(`C${currentRow}`).value = 'FIRMA ALMACEN Y FECHA'; sheet.getCell(`C${currentRow}`).font = fontHeader; sheet.getCell(`C${currentRow}`).alignment = alignCenter; sheet.getCell(`C${currentRow}`).border = borderAll; sheet.getCell(`D${currentRow}`).value = 'FIRMA Y NOMBRE RECEPTOR'; sheet.getCell(`D${currentRow}`).font = fontHeader; sheet.getCell(`D${currentRow}`).alignment = alignCenter; sheet.getCell(`D${currentRow}`).border = borderAll; sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll; currentRow++;
-        sheet.getRow(currentRow).height = 60; sheet.mergeCells(`A${currentRow}:B${currentRow}`); sheet.getCell(`A${currentRow}`).border = borderAll; sheet.getCell(`C${currentRow}`).border = borderAll; sheet.getCell(`D${currentRow}`).border = borderAll; sheet.getCell(`E${currentRow}`).value = '.'; sheet.getCell(`E${currentRow}`).alignment = alignCenter; sheet.getCell(`E${currentRow}`).border = borderAll;
-
-        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_REDESCARGADO.xlsx`);
-        mostrarToast('✅ Excel re-descargado exitosamente');
-    } catch(e) { mostrarToast('❌ Error re-generando Excel.'); }
+function filtrarOpcionesNuevoMatAlbaran() {
+    const q = (document.getElementById('filtroSelectEditMat')?.value || '').toLowerCase();
+    const sel = document.getElementById('selectNuevoMatAlbaran');
+    if (!sel) return;
+    sel.innerHTML = DICCIONARIO_CODIGOS
+        .map((d, idx) => ({ d, idx }))
+        .filter(item => item.d.tipo !== 'cabecera' && (item.d.cod.toLowerCase().includes(q) || item.d.desc.toLowerCase().includes(q)))
+        .map(item => `<option value="${item.idx}">${item.d.cod} - ${item.d.desc}</option>`)
+        .join('');
 }
-window.reGenerarExcelAlbaran = reGenerarExcelAlbaran;
+window.filtrarOpcionesNuevoMatAlbaran = filtrarOpcionesNuevoMatAlbaran;
+
+function agregarMaterialEnEdicionAlbaran() {
+    const sel = document.getElementById('selectNuevoMatAlbaran');
+    const qtyInput = document.getElementById('cantNuevoMatAlbaran');
+    if (!sel || sel.value === '') return;
+    const item = DICCIONARIO_CODIGOS[parseInt(sel.value)];
+    const cant = parseInt(qtyInput.value) || 0;
+    if (!item || cant <= 0) return mostrarToast('❌ Indica una cantidad válida mayor a 0');
+
+    const tbody = document.getElementById('tablaEditarMaterialesBody');
+    let sumado = false;
+    tbody.querySelectorAll('.edit-mat-row').forEach(tr => {
+        const descExistente = tr.querySelector('.edit-mat-desc').value;
+        const codExistente = tr.querySelector('.edit-mat-cod').value;
+        if (codExistente === item.cod && descExistente.toLowerCase() === item.desc.toLowerCase()) {
+            const qEl = tr.querySelector('.edit-mat-qty');
+            qEl.value = (parseInt(qEl.value) || 0) + cant;
+            sumado = true;
+        }
+    });
+
+    if (!sumado) {
+        tbody.insertAdjacentHTML('beforeend', renderFilaEdicionMaterial(item.cod, item.desc, cant));
+    }
+    qtyInput.value = 1;
+    mostrarToast(`➕ Material preparado (${cant} uds). Pulsa Guardar para aplicar.`);
+}
+window.agregarMaterialEnEdicionAlbaran = agregarMaterialEnEdicionAlbaran;
 
 function guardarEdicionAlbaran(e) {
     e.preventDefault();
@@ -1623,29 +951,70 @@ function guardarEdicionAlbaran(e) {
     const albaran = albaranes.find(a => a.id === idAlbaran);
     if (!albaran) return;
 
+    // Leer todas las filas editadas de materiales
+    const nuevasLineas = [];
+    document.querySelectorAll('#tablaEditarMaterialesBody .edit-mat-row').forEach(tr => {
+        const cod = tr.querySelector('.edit-mat-cod').value || 'S/N';
+        const desc = tr.querySelector('.edit-mat-desc').value;
+        const cant = parseInt(tr.querySelector('.edit-mat-qty').value) || 0;
+        if (cant > 0 && desc) {
+            const match = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === desc.toLowerCase());
+            let tipo = match ? match.tipo : 'material';
+            if (!match) {
+                const dl = desc.toLowerCase();
+                if (dl.includes('cable') && !dl.includes('acero')) tipo = 'cable';
+                else if (dl.includes('subconducto') || dl.includes('monotubo')) tipo = 'subconducto';
+            }
+            nuevasLineas.push({
+                cod: match ? match.cod : cod,
+                desc: desc.toUpperCase(),
+                cant: cant,
+                tipo: tipo,
+                row: match ? match.row : 9999
+            });
+        }
+    });
+
+    if (nuevasLineas.length === 0) {
+        return mostrarToast('❌ El albarán debe tener al menos un material con cantidad mayor a 0.');
+    }
+
+    nuevasLineas.sort((a, b) => a.row - b.row);
+
     const archivoInput = document.getElementById('editArchivoAlbaran')?.files[0];
-    
     if (archivoInput) {
         const isExcel = archivoInput.name.toLowerCase().match(/\.(xlsx|xls)$/i);
         const reader = new FileReader();
-
         reader.onload = function(ev) {
             const b64 = ev.target.result;
             let archivoInfo = { nombre: archivoInput.name, tipo: archivoInput.type, tamaño: archivoInput.size };
-
             if (isExcel) {
                 const extraccion = generarTablaHtmlYMaterialesDesdeBase64(b64);
                 archivoInfo.tablaHtml = extraccion.html;
-                finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, extraccion.materiales);
+                finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, nuevasLineas);
             } else {
-                if (archivoInput.size > 1536000) { return mostrarToast('❌ El PDF es muy pesado (Max 1.5MB).'); }
+                if (archivoInput.size > 1536000) return mostrarToast('❌ El PDF es muy pesado (Max 1.5MB).');
                 archivoInfo.base64 = b64;
-                finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, []);
+                finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, nuevasLineas);
             }
         };
         reader.readAsDataURL(archivoInput);
     } else {
-        finalizarEdicionAlbaran(formData, idAlbaran, albaran, albaran.archivo, []);
+        // Reconstruimos también la tablaHtml de vista previa con las nuevas cantidades
+        let tablaHtmlStr = '<table class="table-preview" style="width:100%; border-collapse:collapse; font-size:12px;"><tr><th style="background:#B0B0B0; border:1px solid #ccc; text-align:left; color:black;">CODIGO</th><th style="background:#B0B0B0; border:1px solid #ccc; text-align:left; color:black;">DESCRIPCION</th><th style="background:#B0B0B0; border:1px solid #ccc; text-align:center; color:black;">Uds/mts</th></tr>';
+        nuevasLineas.forEach(lin => {
+            tablaHtmlStr += `<tr><td style="padding:4px; border:1px solid #ccc;">${lin.cod}</td><td style="padding:4px; border:1px solid #ccc;">${lin.desc}</td><td style="padding:4px; border:1px solid #ccc; text-align:center; font-weight:bold;">${lin.cant}</td></tr>`;
+        });
+        tablaHtmlStr += '</table>';
+
+        let archivoActualizado = albaran.archivo ? { ...albaran.archivo, tablaHtml: tablaHtmlStr } : {
+            nombre: `ALBARAN_SALIDAS_${formData.get('empresa')}_${formData.get('idObra')}.xlsx`,
+            tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            tamaño: 0,
+            tablaHtml: tablaHtmlStr,
+            base64: null
+        };
+        finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoActualizado, nuevasLineas);
     }
 }
 
@@ -1654,35 +1023,20 @@ function generarTablaHtmlYMaterialesDesdeBase64(b64) {
         const wb = XLSX.read(b64.split(',')[1], { type: 'base64' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const jsonData = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
-
         if (jsonData.length === 0) return { html: '<p>El Excel está vacío.</p>', materiales: [] };
 
         let headerRowIdx = -1; let qtyColIdx = -1; let descColIdx = -1;
-
         for (let i = 0; i < Math.min(20, jsonData.length); i++) {
-            let tempQtyIdx = -1;
-            let tempDescIdx = -1;
-            
+            let tempQtyIdx = -1; let tempDescIdx = -1;
             for (let j = 0; j < jsonData[i].length; j++) {
                 const cell = String(jsonData[i][j]).toLowerCase().trim();
-                if (cell === 'uds' || cell === 'cant' || cell === 'cantidad' || cell === 'mts' || cell.includes('uds/mts') || cell === 'uds.') {
-                    tempQtyIdx = j;
-                }
-                if (cell.includes('descrip') || cell.includes('artículo') || cell.includes('articulo') || cell.includes('concepto') || cell === 'material') {
-                    tempDescIdx = j;
-                }
+                if (cell === 'uds' || cell === 'cant' || cell === 'cantidad' || cell === 'mts' || cell.includes('uds/mts') || cell === 'uds.') tempQtyIdx = j;
+                if (cell.includes('descrip') || cell.includes('artículo') || cell.includes('articulo') || cell.includes('concepto') || cell === 'material') tempDescIdx = j;
             }
-            if (tempQtyIdx !== -1 && tempDescIdx !== -1) {
-                qtyColIdx = tempQtyIdx;
-                descColIdx = tempDescIdx;
-                headerRowIdx = i; 
-                break; 
-            }
+            if (tempQtyIdx !== -1 && tempDescIdx !== -1) { qtyColIdx = tempQtyIdx; descColIdx = tempDescIdx; headerRowIdx = i; break; }
         }
 
-        let filteredData = [];
-        let materialesExtraidos = [];
-
+        let filteredData = []; let materialesExtraidos = [];
         if (headerRowIdx !== -1 && qtyColIdx !== -1) {
             filteredData = jsonData.slice(0, headerRowIdx + 1);
             for (let i = headerRowIdx + 1; i < jsonData.length; i++) {
@@ -1692,9 +1046,7 @@ function generarTablaHtmlYMaterialesDesdeBase64(b64) {
                     filteredData.push(row);
                     if (descColIdx !== -1) {
                         const descVal = String(row[descColIdx]).trim();
-                        if (descVal !== '') {
-                            materialesExtraidos.push({ descripcion: descVal, cantidad: qtyVal });
-                        }
+                        if (descVal !== '') materialesExtraidos.push({ descripcion: descVal, cantidad: qtyVal });
                     }
                 }
             }
@@ -1713,37 +1065,39 @@ function generarTablaHtmlYMaterialesDesdeBase64(b64) {
             html += '</tr>';
         });
         html += '</table>';
-        
         return { html: html, materiales: materialesExtraidos };
     } catch(e) {
         return { html: '<p style="color:var(--system-red);">❌ Error procesando el Excel.</p>', materiales: [] };
     }
 }
 
-function finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, materialesExtraidos = []) {
+function finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, nuevasLineas = []) {
     const emp = formData.get('empresa');
-    albaran.empresa = emp; albaran.idObra = formData.get('idObra'); albaran.fecha = formData.get('fecha');
+    albaran.empresa = emp; albaran.idObra = formData.get('idObra').toUpperCase(); albaran.fecha = formData.get('fecha');
     albaran.cuentaCargo = formData.get('cuentaCargo'); albaran.tipoInstalacion = formData.get('tipoInstalacion');
-    albaran.jefeObra = formData.get('jefeObra'); albaran.observaciones = formData.get('observaciones') || '';
+    albaran.jefeObra = formData.get('jefeObra').toUpperCase(); albaran.observaciones = formData.get('observaciones') || '';
     if(archivoInfo) albaran.archivo = archivoInfo;
 
-    cables.forEach(c => { if(c.idAlbaranAsociado === idAlbaran) { c.idObra = albaran.idObra; c.empresa = emp; c.fecha = albaran.fecha; } });
-    subconductos.forEach(s => { if(s.idAlbaranAsociado === idAlbaran) { s.idObra = albaran.idObra; s.empresa = emp; s.fecha = albaran.fecha; } });
-    materialesGenerales.forEach(m => { if(m.idAlbaranAsociado === idAlbaran) { m.idObra = albaran.idObra; m.empresa = emp; m.fecha = albaran.fecha; } });
+    const accionEstado = albaran.estado === 'pendiente' ? 'pendiente_recepcion' : 'entrada';
 
-    if (materialesExtraidos.length > 0) {
-        materialesGenerales = materialesGenerales.filter(m => !(m.idAlbaranAsociado === idAlbaran && m.accion === 'pendiente_recepcion'));
-        materialesExtraidos.forEach((mat, idx) => {
-            materialesGenerales.push({
-                id: `MAT-${Date.now().toString().slice(-6)}-${idx}`, empresa: emp, tipoMaterial: 'general', idObra: albaran.idObra,
-                descripcion: mat.descripcion, cantidad: mat.cantidad, accion: 'pendiente_recepcion',
-                fecha: albaran.fecha, observaciones: `Auto-extraído Albarán: ${idAlbaran}`, idAlbaranAsociado: idAlbaran
-            });
-        });
-    }
+    // Borramos los registros anteriores vinculados a este albarán y grabamos las cantidades actualizadas
+    cables = cables.filter(c => c.idAlbaranAsociado !== idAlbaran);
+    subconductos = subconductos.filter(s => s.idAlbaranAsociado !== idAlbaran);
+    materialesGenerales = materialesGenerales.filter(m => m.idAlbaranAsociado !== idAlbaran);
+
+    nuevasLineas.forEach((lin, idx) => {
+        const matId = `EDT-${Date.now().toString().slice(-6)}-${idx}`;
+        if (lin.tipo === 'cable') {
+            cables.push({ id: matId, empresa: emp, tipoMaterial: 'cable', idObra: albaran.idObra, tipoCable: lin.desc, metros: lin.cant, accion: accionEstado, fecha: albaran.fecha, observaciones: `Editado en Alb: ${idAlbaran}`, idAlbaranAsociado: idAlbaran });
+        } else if (lin.tipo === 'subconducto') {
+            subconductos.push({ id: matId, empresa: emp, tipoMaterial: 'subconducto', idObra: albaran.idObra, tipoSubconducto: lin.desc, metros: lin.cant, accion: accionEstado, fecha: albaran.fecha, observaciones: `Editado en Alb: ${idAlbaran}`, idAlbaranAsociado: idAlbaran, solicitado: false });
+        } else {
+            materialesGenerales.push({ id: matId, empresa: emp, tipoMaterial: 'general', idObra: albaran.idObra, descripcion: lin.desc, cantidad: lin.cant, accion: accionEstado, fecha: albaran.fecha, observaciones: `Editado en Alb: ${idAlbaran}`, idAlbaranAsociado: idAlbaran });
+        }
+    });
 
     guardarTodosLosDatos(); cerrarTodosLosModales(); 
-    mostrarToast('✅ Albarán editado correctamente');
+    mostrarToast('✅ Albarán y cantidades actualizados en Stock y Reportes');
 }
 
 
@@ -2690,13 +2044,134 @@ function abrirImportar() {
     input.click();
 }
 
-// ===== REPORTES PDF =====
+// ===== REPORTES PDF (CON CABLES INCLUIDOS Y EDITOR PREVIO EN MAT. EN CAMINO) =====
+let datosReporteEditables = [];
+
+function obtenerDatosPendientesEnCamino(tipoReporte) {
+    const agrupado = {};
+
+    // Si es 'cables_pendientes' o 'materiales_pendientes' (Mat. en Camino incluye TODO lo pendiente: cables, subconductos y materiales)
+    if (tipoReporte === 'cables_pendientes' || tipoReporte === 'materiales_pendientes') {
+        const cabsPend = filtrarPorEmpresa(cables).filter(c => c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0);
+        cabsPend.forEach(c => {
+            const t = (c.tipoCable || 'Sin nombre').toUpperCase().trim();
+            const key = 'CAB|' + t;
+            if (!agrupado[key]) agrupado[key] = { articulo: `🔌 ${t}`, articuloLimpio: t, cantidad: 0, unidad: 'm' };
+            agrupado[key].cantidad += parseFloat(c.metros) || 0;
+        });
+    }
+
+    if (tipoReporte === 'materiales_pendientes') {
+        const subsPend = filtrarPorEmpresa(subconductos).filter(s => s.accion === 'pendiente_recepcion' && (parseFloat(s.metros) || 0) > 0);
+        subsPend.forEach(s => {
+            const t = (s.tipoSubconducto || 'Sin nombre').toUpperCase().trim();
+            const key = 'SUB|' + t;
+            if (!agrupado[key]) agrupado[key] = { articulo: `🛡️ ${t}`, articuloLimpio: t, cantidad: 0, unidad: 'm' };
+            agrupado[key].cantidad += parseFloat(s.metros) || 0;
+        });
+
+        const matsPend = filtrarPorEmpresa(materialesGenerales).filter(m => m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0);
+        matsPend.forEach(m => {
+            const t = (m.descripcion || 'Sin nombre').toUpperCase().trim();
+            const key = 'MAT|' + t;
+            if (!agrupado[key]) agrupado[key] = { articulo: `🛒 ${t}`, articuloLimpio: t, cantidad: 0, unidad: 'u' };
+            agrupado[key].cantidad += parseFloat(m.cantidad) || 0;
+        });
+    }
+
+    return Object.values(agrupado)
+        .filter(item => item.cantidad > 0)
+        .sort((a, b) => a.articuloLimpio.localeCompare(b.articuloLimpio));
+}
+
 function abrirModalReportes(tipo) {
     reporteActual = tipo;
-    document.getElementById('modalReportes').classList.add('active');
+    const modal = document.getElementById('modalReportes');
+    const modalBody = modal.querySelector('.modal-body') || modal.querySelector('.modal-content');
+
+    let editorDiv = document.getElementById('editorPreReporteContainer');
+    if (!editorDiv) {
+        editorDiv = document.createElement('div');
+        editorDiv.id = 'editorPreReporteContainer';
+        editorDiv.style.marginBottom = '16px';
+        const actions = modalBody.querySelector('.form-actions') || modalBody.lastElementChild;
+        modalBody.insertBefore(editorDiv, actions);
+    }
+
+    if (tipo === 'materiales_pendientes' || tipo === 'cables_pendientes') {
+        datosReporteEditables = obtenerDatosPendientesEnCamino(tipo);
+        const modalContent = modal.querySelector('.modal-content');
+        if (modalContent) modalContent.style.maxWidth = '720px';
+
+        if (datosReporteEditables.length === 0) {
+            editorDiv.style.display = 'block';
+            editorDiv.innerHTML = `<p style="padding: 16px; background: var(--bg-system); border-radius: 8px; text-align: center; color: var(--text-secondary); font-size: 13px;">No hay materiales ni cables pendientes en camino actualmente.</p>`;
+        } else {
+            const filas = datosReporteEditables.map((item, idx) => `
+                <tr class="fila-rep-editable" data-idx="${idx}" style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 6px; text-align: center; width: 36px;">
+                        <input type="checkbox" class="rep-incluir" checked title="Desmarca para no incluir en el PDF">
+                    </td>
+                    <td style="padding: 6px; font-size: 12px;">
+                        <input type="text" class="rep-nombre" value="${item.articuloLimpio.replace(/"/g, '&quot;')}" style="width: 100%; border: 1px solid transparent; background: transparent; font-size: 12px; padding: 4px;">
+                    </td>
+                    <td style="padding: 6px; width: 100px; text-align: center; white-space: nowrap;">
+                        <input type="number" class="rep-cantidad" min="1" step="1" value="${Math.round(item.cantidad)}" oninput="this.value = this.value.replace(/[^0-9]/g, '')" style="width: 65px; padding: 4px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-weight: bold;">
+                        <span style="font-size: 11px; color: var(--text-secondary);">${item.unidad}</span>
+                        <input type="hidden" class="rep-unidad" value="${item.unidad}">
+                    </td>
+                </tr>
+            `).join('');
+
+            editorDiv.style.display = 'block';
+            editorDiv.innerHTML = `
+                <div style="background: var(--bg-system); padding: 12px; border-radius: 10px; border: 1px solid #E5E5EA;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                        <strong style="font-size: 13px;">✏️ Revisar / Ajustar antes de generar el PDF:</strong>
+                        <span style="font-size: 11px; color: var(--text-secondary);">Desmarca o cambia cantidades si no quieres pedir algo aún</span>
+                    </div>
+                    <div style="max-height: 280px; overflow-y: auto; background: #fff; border-radius: 8px; border: 1px solid #ddd;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <thead>
+                                <tr style="background: #f0f0f5; font-size: 11px; text-align: left;">
+                                    <th style="padding: 6px; text-align: center;">Pedir</th>
+                                    <th style="padding: 6px;">Material / Cable / Subconducto</th>
+                                    <th style="padding: 6px; text-align: center;">Cantidad</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaReporteEditableBody">
+                                ${filas}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+    } else {
+        editorDiv.style.display = 'none';
+        editorDiv.innerHTML = '';
+    }
+
+    modal.classList.add('active');
 }
 
 function iniciarGeneracionReporte() {
+    // Antes de cerrar el modal, capturamos lo que el usuario haya editado o desmarcado en la tabla previa
+    let datosPersonalizados = null;
+    if (reporteActual === 'materiales_pendientes' || reporteActual === 'cables_pendientes') {
+        const filasDom = document.querySelectorAll('#tablaReporteEditableBody .fila-rep-editable');
+        datosPersonalizados = [];
+        filasDom.forEach(tr => {
+            const incluir = tr.querySelector('.rep-incluir')?.checked;
+            const nombre = tr.querySelector('.rep-nombre')?.value.trim();
+            const cant = parseFloat(tr.querySelector('.rep-cantidad')?.value) || 0;
+            const unidad = tr.querySelector('.rep-unidad')?.value || 'u';
+            if (incluir && nombre && cant > 0) {
+                datosPersonalizados.push({ articulo: nombre, cantidad: cant, unidad: unidad });
+            }
+        });
+    }
+
     cerrarTodosLosModales();
     mostrarToast('⏳ Generando PDF, por favor espere...');
     
@@ -2712,7 +2187,7 @@ function iniciarGeneracionReporte() {
         
         let tituloReporte = reporteActual.toUpperCase();
         if(reporteActual === 'cables_pendientes') tituloReporte = "CABLES EN CAMINO (LIMBO)";
-        if(reporteActual === 'materiales_pendientes') tituloReporte = "MATERIALES EN CAMINO (LIMBO)";
+        if(reporteActual === 'materiales_pendientes') tituloReporte = "MATERIAL Y CABLES EN CAMINO";
         if(reporteActual === 'materiales') tituloReporte = "STOCK DE MATERIALES (FERRETERÍA)";
         
         doc.text(`Reporte: ${tituloReporte} ${sufijoEmpresa}`, 20, 45);
@@ -2727,37 +2202,15 @@ function iniciarGeneracionReporte() {
         else if(reporteActual === 'completo') datos = filtrarPorEmpresa(albaranes);
         else if(reporteActual === 'cables') {
             const stock = calcularStockPorTipo('cable');
-            datos = Object.keys(stock).map(k => ({ tipo: k, ...stock[k] }));
+            datos = Object.keys(stock).map(k => ({ tipo: k, ...stock[k] })).filter(d => d.recibido > 0 || d.instalado > 0 || d.disponible !== 0);
         }
         else if(reporteActual === 'subconductos') {
             const stock = calcularStockPorTipo('subconducto');
-            datos = Object.keys(stock).map(k => ({ tipo: k, ...stock[k] }));
+            datos = Object.keys(stock).map(k => ({ tipo: k, ...stock[k] })).filter(d => d.recibido > 0 || d.instalado > 0 || d.disponible !== 0);
         }
         else if(reporteActual === 'devoluciones') datos = filtrarPorEmpresa(devoluciones);
-        
-        else if(reporteActual === 'cables_pendientes') {
-            const pendientes = filtrarPorEmpresa(cables).filter(c => c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0);
-            const agrupado = {};
-            pendientes.forEach(c => {
-                const t = c.tipoCable || 'Sin nombre';
-                if(!agrupado[t]) agrupado[t] = { articulo: t, cantidad: 0, unidad: 'm' };
-                agrupado[t].cantidad += parseFloat(c.metros) || 0;
-            });
-            datos = Object.values(agrupado)
-                .filter(item => item.cantidad > 0)
-                .sort((a,b) => a.articulo.localeCompare(b.articulo));
-        }
-        else if(reporteActual === 'materiales_pendientes') {
-            const pendientes = filtrarPorEmpresa(materialesGenerales).filter(m => m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0);
-            const agrupado = {};
-            pendientes.forEach(m => {
-                const t = m.descripcion || 'Sin nombre';
-                if(!agrupado[t]) agrupado[t] = { articulo: t, cantidad: 0, unidad: 'u' };
-                agrupado[t].cantidad += parseFloat(m.cantidad) || 0;
-            });
-            datos = Object.values(agrupado)
-                .filter(item => item.cantidad > 0)
-                .sort((a,b) => a.articulo.localeCompare(b.articulo));
+        else if(reporteActual === 'cables_pendientes' || reporteActual === 'materiales_pendientes') {
+            datos = datosPersonalizados !== null ? datosPersonalizados : obtenerDatosPendientesEnCamino(reporteActual);
         }
         else if(reporteActual === 'materiales') {
             const fMat = filtrarPorEmpresa(materialesGenerales).filter(m => (parseFloat(m.cantidad) || 0) > 0);
@@ -2771,12 +2224,12 @@ function iniciarGeneracionReporte() {
             datos = Object.values(agrupado).map(item => {
                 item.disponible = item.entrada - item.salida;
                 return item;
-            });
+            }).filter(item => item.entrada > 0 || item.salida > 0);
             datos.sort((a, b) => a.tipo.localeCompare(b.tipo));
         }
 
         if(datos.length === 0) {
-            doc.setFontSize(12); doc.setTextColor(0,0,0); doc.text('No hay registros para este reporte.', 20, yPos);
+            doc.setFontSize(12); doc.setTextColor(0,0,0); doc.text('No hay registros seleccionados para este reporte.', 20, yPos);
         } else {
             doc.setFillColor(255, 85, 0); doc.rect(20, yPos - 8, 170, 8, 'F');
             doc.setTextColor(255, 255, 255); doc.setFontSize(10);
@@ -2787,8 +2240,8 @@ function iniciarGeneracionReporte() {
                 doc.text('Gastado', 142, yPos - 2); 
                 doc.text('Disponible', 162, yPos - 2);
             } else if (reporteActual === 'cables_pendientes' || reporteActual === 'materiales_pendientes') {
-                doc.text('Artículo / Cable', 22, yPos - 2);
-                doc.text('Cantidad Total', 150, yPos - 2);
+                doc.text('Artículo / Cable / Subconducto', 22, yPos - 2);
+                doc.text('Cantidad a Pedir', 150, yPos - 2);
             } else if (reporteActual === 'devoluciones') {
                 doc.text('ID Dev', 22, yPos - 2); doc.text('Obra', 60, yPos - 2); doc.text('Bobinas', 110, yPos - 2); doc.text('Fecha', 150, yPos - 2);
             } else {
@@ -2846,7 +2299,7 @@ function iniciarGeneracionReporte() {
                     doc.setTextColor(0, 122, 255); 
                     
                     let qtyString = Number.isInteger(d.cantidad) ? d.cantidad.toString() : d.cantidad.toFixed(1);
-                    doc.text(`${qtyString}${d.unidad}`, 150, yPos);
+                    doc.text(`${qtyString} ${d.unidad}`, 150, yPos);
                     doc.setTextColor(0, 0, 0);
                 } else if (reporteActual === 'devoluciones') {
                     doc.setTextColor(0, 0, 0);
