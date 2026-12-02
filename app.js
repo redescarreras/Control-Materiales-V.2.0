@@ -729,18 +729,24 @@ async function reGenerarExcelAlbaran(id) {
 
         sheet.getRow(4).height = 13.5; sheet.getRow(5).height = 36.75;
         
-        // Si el modal Editar está abierto para este albarán, sincronizamos al instante lo escrito en pantalla
+        // Si el modal Editar está abierto para este albarán, leemos las casillas SIN borrar lo que ya tuviera guardado
         const modalEditAbierto = document.getElementById('modalEditarAlbaran')?.classList.contains('active') && document.getElementById('editIdAlbaran')?.value === id;
         if (modalEditAbierto) {
+            const elCr = document.getElementById('editCrLateral');
+            const elPob = document.getElementById('editPoblacion');
+            const elNum = document.getElementById('editNAlbaran');
+            const elEmpId = document.getElementById('editIdEmpresa');
+            const elCon = document.getElementById('editContrata');
+
             alb.idObra = (document.getElementById('editIdObra')?.value || alb.idObra || '').trim().toUpperCase();
             alb.fecha = document.getElementById('editFecha')?.value || alb.fecha;
             alb.jefeObra = (document.getElementById('editJefeObra')?.value || alb.jefeObra || '').trim().toUpperCase();
             alb.cuentaCargo = document.getElementById('editCuentaCargo')?.value || alb.cuentaCargo || '';
-            alb.crLateral = (document.getElementById('editCrLateral')?.value || '').trim().toUpperCase();
-            alb.poblacion = (document.getElementById('editPoblacion')?.value || '').trim().toUpperCase();
-            alb.nAlbaran = (document.getElementById('editNAlbaran')?.value || '').trim();
-            alb.idEmpresa = (document.getElementById('editIdEmpresa')?.value || '').trim().toUpperCase();
-            alb.contrata = (document.getElementById('editContrata')?.value || 'REDES CARRERAS S.L.').trim().toUpperCase();
+            if (elCr) alb.crLateral = (elCr.value.trim() || alb.crLateral || '').toUpperCase();
+            if (elPob) alb.poblacion = (elPob.value.trim() || alb.poblacion || '').toUpperCase();
+            if (elNum) alb.nAlbaran = elNum.value.trim() || alb.nAlbaran || '';
+            if (elEmpId) alb.idEmpresa = (elEmpId.value.trim() || alb.idEmpresa || '').toUpperCase();
+            if (elCon) alb.contrata = (elCon.value.trim() || alb.contrata || 'REDES CARRERAS S.L.').toUpperCase();
             guardarTodosLosDatos();
         }
 
@@ -892,9 +898,11 @@ function abrirModalEditarAlbaran(id) {
     document.getElementById('editJefeObra').value = albaranSeleccionado.jefeObra || '';
     document.getElementById('editObservaciones').value = albaranSeleccionado.observaciones || '';
     
-    const formBody = document.getElementById('formEditarAlbaran');
+    const formEl = document.getElementById('formEditarAlbaran');
+    const actionsEl = formEl.querySelector('.form-actions');
+    const parentActions = actionsEl ? actionsEl.parentNode : formEl;
 
-    // Crear casillas de datos del Excel (CR y Lateral, Población, Nº Albarán, Nº Cabecera y Contrata) si no existen
+    // Crear casillas de datos del Excel (CR y Lateral, Población, Nº Albarán, Nº Cabecera y Contrata) sin romper el DOM
     let extraFieldsDiv = document.getElementById('camposExtraExcelEdit');
     if (!extraFieldsDiv) {
         extraFieldsDiv = document.createElement('div');
@@ -918,7 +926,7 @@ function abrirModalEditarAlbaran(id) {
             </div>
             <div class="form-group" style="margin-bottom:0;">
                 <label>Nº Cabecera (E4)</label>
-                <input type="text" id="editIdEmpresa" placeholder="Ej: 110º o 134º">
+                <input type="text" id="editIdEmpresa" placeholder="Ej: 110º o 238º">
             </div>
             <div class="form-group" style="grid-column: span 2; margin-bottom:0;">
                 <label>Contrata</label>
@@ -926,8 +934,13 @@ function abrirModalEditarAlbaran(id) {
             </div>
         `;
         const obsGroup = document.getElementById('editObservaciones')?.closest('.form-group');
-        if (obsGroup) formBody.insertBefore(extraFieldsDiv, obsGroup);
-        else formBody.prepend(extraFieldsDiv);
+        if (obsGroup && obsGroup.parentNode) {
+            obsGroup.parentNode.insertBefore(extraFieldsDiv, obsGroup);
+        } else if (actionsEl) {
+            parentActions.insertBefore(extraFieldsDiv, actionsEl);
+        } else {
+            formEl.prepend(extraFieldsDiv);
+        }
     }
 
     const matchPref = String(albaranSeleccionado.idObra || '').match(/^\(([^)]+)\)/);
@@ -947,7 +960,8 @@ function abrirModalEditarAlbaran(id) {
         matContainer.style.background = 'var(--bg-system)';
         matContainer.style.borderRadius = '10px';
         matContainer.style.border = '1px solid #E5E5EA';
-        formBody.insertBefore(matContainer, formBody.querySelector('.form-actions'));
+        if (actionsEl) parentActions.insertBefore(matContainer, actionsEl);
+        else formEl.appendChild(matContainer);
     }
 
     // Recopilar materiales actuales de este albarán (> 0)
@@ -1010,7 +1024,8 @@ function abrirModalEditarAlbaran(id) {
         container = document.createElement('div');
         container.id = 'descargarDeNuevoContainer';
         container.style.marginTop = "12px";
-        formBody.insertBefore(container, formBody.querySelector('.form-actions'));
+        if (actionsEl) parentActions.insertBefore(container, actionsEl);
+        else formEl.appendChild(container);
     }
     container.innerHTML = `<button type="button" class="btn btn-info w-100" onclick="reGenerarExcelAlbaran('${id}')">⬇️ Volver a Descargar Excel V16 Actualizado</button>`;
     
@@ -1189,11 +1204,17 @@ function finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, nuev
     albaran.empresa = emp; albaran.idObra = formData.get('idObra').toUpperCase(); albaran.fecha = formData.get('fecha');
     albaran.cuentaCargo = formData.get('cuentaCargo'); albaran.tipoInstalacion = formData.get('tipoInstalacion');
     albaran.jefeObra = formData.get('jefeObra').toUpperCase(); albaran.observaciones = formData.get('observaciones') || '';
-    albaran.crLateral = (document.getElementById('editCrLateral')?.value || '').trim().toUpperCase();
-    albaran.poblacion = (document.getElementById('editPoblacion')?.value || '').trim().toUpperCase();
-    albaran.nAlbaran = (document.getElementById('editNAlbaran')?.value || '').trim();
-    albaran.idEmpresa = (document.getElementById('editIdEmpresa')?.value || '134º').trim().toUpperCase();
-    albaran.contrata = (document.getElementById('editContrata')?.value || 'REDES CARRERAS S.L.').trim().toUpperCase();
+    const elCr = document.getElementById('editCrLateral');
+    const elPob = document.getElementById('editPoblacion');
+    const elNum = document.getElementById('editNAlbaran');
+    const elEmpId = document.getElementById('editIdEmpresa');
+    const elCon = document.getElementById('editContrata');
+
+    albaran.crLateral = elCr ? elCr.value.trim().toUpperCase() : (albaran.crLateral || '');
+    albaran.poblacion = elPob ? elPob.value.trim().toUpperCase() : (albaran.poblacion || '');
+    albaran.nAlbaran = elNum ? elNum.value.trim() : (albaran.nAlbaran || '');
+    albaran.idEmpresa = elEmpId && elEmpId.value.trim() ? elEmpId.value.trim().toUpperCase() : (albaran.idEmpresa || '134º');
+    albaran.contrata = elCon && elCon.value.trim() ? elCon.value.trim().toUpperCase() : (albaran.contrata || 'REDES CARRERAS S.L.');
     if(archivoInfo) albaran.archivo = archivoInfo;
 
     const accionEstado = albaran.estado === 'pendiente' ? 'pendiente_recepcion' : 'entrada';
