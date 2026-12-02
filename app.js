@@ -661,7 +661,7 @@ async function generarExcelYRegistrar(e) {
         });
 
         const archivoInfo = { nombre: `ALBARAN_SALIDAS_${empresa}_${idObra}.xlsx`, tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', tamaño: buffer.byteLength, tablaHtml: tablaHtmlStr, base64: null };
-        albaranes.push({ id: albaranId, empresa: empresa, idObra: idObra, fecha: rawFecha, cuentaCargo: cuentaCargo, tipoInstalacion: tipoInstalacion, jefeObra: encargado, observaciones: observaciones || 'Generado desde App', estado: 'pendiente', materialFaltante: null, archivo: archivoInfo, isBackorder: false });
+        albaranes.push({ id: albaranId, empresa: empresa, idEmpresa: idEmpresa, contrata: contrata, crLateral: crLateral, poblacion: poblacion, nAlbaran: nAlbaran, idObra: idObra, fecha: rawFecha, cuentaCargo: cuentaCargo, tipoInstalacion: tipoInstalacion, jefeObra: encargado, observaciones: observaciones || 'Generado desde App', estado: 'pendiente', materialFaltante: null, archivo: archivoInfo, isBackorder: false });
 
         guardarTodosLosDatos(); cerrarTodosLosModales(); 
         mostrarToast(`✅ Albarán ${albaranId} Registrado en Pendientes y Descargado.`);
@@ -729,8 +729,12 @@ async function reGenerarExcelAlbaran(id) {
 
         sheet.getRow(4).height = 13.5; sheet.getRow(5).height = 36.75;
         
+        // Recupera idEmpresa guardado (ej. 110º), o lo detecta del ID OBRA si empieza por (110º), o usa 134º por defecto
+        const matchPrefijo = String(alb.idObra || '').match(/^\(([^)]+)\)/);
+        const idEmpresaReal = alb.idEmpresa || (matchPrefijo ? matchPrefijo[1] : '134º');
+
         sheet.mergeCells('A5:D5'); const titleCell = sheet.getCell('A5'); titleCell.value = 'CONTROL SALIDAS MATERIAL MASORANGE 509 PLANTA'; titleCell.font = fontTitle; titleCell.alignment = alignCenter; titleCell.border = borderOuter;
-        sheet.getCell('E4').value = '134º'; sheet.getCell('E4').font = { name: 'Arial', size: 10, bold: true }; sheet.getCell('E4').alignment = alignCenter; sheet.getCell('E4').border = borderOuter;
+        sheet.getCell('E4').value = idEmpresaReal; sheet.getCell('E4').font = { name: 'Arial', size: 10, bold: true }; sheet.getCell('E4').alignment = alignCenter; sheet.getCell('E4').border = borderOuter;
         sheet.getCell('E5').value = 'V16'; sheet.getCell('E5').font = { name: 'Times New Roman', size: 14, bold: true, underline: 'single' }; sheet.getCell('E5').alignment = alignCenter; sheet.getCell('E5').border = borderOuter;
         
         sheet.getRow(6).height = 21.75; sheet.getRow(7).height = 20.25; sheet.getRow(8).height = 20.25; sheet.getRow(9).height = 20.45;
@@ -738,7 +742,12 @@ async function reGenerarExcelAlbaran(id) {
 
         let fechaExcel = alb.fecha; if(alb.fecha.includes('-')) { const p = alb.fecha.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
         
-        const cabecerasInfo = [['A6', 'ID OBRA', 'B6', alb.idObra, 'C6', 'CR Y LATERAL:', 'D6', ''], ['A7', 'POBLACION', 'B7', '', 'C7', 'FECHA:', 'D7', fechaExcel], ['A8', 'ENCARGADO', 'B8', alb.jefeObra, 'C8', 'N ALBARAN', 'D8', ''], ['A9', 'CONTRATA', 'B9', 'REDES CARRERAS S.L.', 'C9', 'CUENTA DE CARGO', 'D9', alb.cuentaCargo]];
+        const cabecerasInfo = [
+            ['A6', 'ID OBRA', 'B6', alb.idObra || '', 'C6', 'CR Y LATERAL:', 'D6', alb.crLateral || ''],
+            ['A7', 'POBLACION', 'B7', alb.poblacion || '', 'C7', 'FECHA:', 'D7', fechaExcel],
+            ['A8', 'ENCARGADO', 'B8', alb.jefeObra || '', 'C8', 'N ALBARAN', 'D8', alb.nAlbaran || ''],
+            ['A9', 'CONTRATA', 'B9', alb.contrata || 'REDES CARRERAS S.L.', 'C9', 'CUENTA DE CARGO', 'D9', alb.cuentaCargo || '']
+        ];
         cabecerasInfo.forEach(row => { let c1 = sheet.getCell(row[0]); c1.value = row[1]; c1.font = fontHeader; c1.alignment = alignCenter; c1.border = borderOuter; let c2 = sheet.getCell(row[2]); c2.value = row[3]; c2.font = row[0] === 'A6' ? fontHeaderB6 : fontHeader; c2.alignment = alignLeft; c2.border = borderOuter; let c3 = sheet.getCell(row[4]); c3.value = row[5]; c3.font = fontHeader; c3.alignment = alignCenter; c3.border = borderOuter; let c4 = sheet.getCell(row[6]); c4.value = row[7]; c4.font = fontHeader; c4.alignment = alignCenter; c4.border = borderOuter; });
 
         sheet.getRow(10).height = 10;
@@ -906,7 +915,7 @@ function abrirModalEditarAlbaran(id) {
 
     const opcionesCatalogo = DICCIONARIO_CODIGOS
         .filter(d => d.tipo !== 'cabecera')
-        .map((d, idx) => `<option value="${idx}">${d.cod} - ${d.desc}</option>`)
+        .map(d => `<option value="${d.row}">${d.cod} - ${d.desc}</option>`)
         .join('');
 
     matContainer.innerHTML = `
@@ -957,9 +966,8 @@ function filtrarOpcionesNuevoMatAlbaran() {
     const sel = document.getElementById('selectNuevoMatAlbaran');
     if (!sel) return;
     sel.innerHTML = DICCIONARIO_CODIGOS
-        .map((d, idx) => ({ d, idx }))
-        .filter(item => item.d.tipo !== 'cabecera' && (item.d.cod.toLowerCase().includes(q) || item.d.desc.toLowerCase().includes(q)))
-        .map(item => `<option value="${item.idx}">${item.d.cod} - ${item.d.desc}</option>`)
+        .filter(d => d.tipo !== 'cabecera' && (d.cod.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q)))
+        .map(d => `<option value="${d.row}">${d.cod} - ${d.desc}</option>`)
         .join('');
 }
 window.filtrarOpcionesNuevoMatAlbaran = filtrarOpcionesNuevoMatAlbaran;
@@ -968,7 +976,7 @@ function agregarMaterialEnEdicionAlbaran() {
     const sel = document.getElementById('selectNuevoMatAlbaran');
     const qtyInput = document.getElementById('cantNuevoMatAlbaran');
     if (!sel || sel.value === '') return;
-    const item = DICCIONARIO_CODIGOS[parseInt(sel.value)];
+    const item = DICCIONARIO_CODIGOS.find(d => d.row === parseInt(sel.value));
     const cant = parseInt(qtyInput.value) || 0;
     if (!item || cant <= 0) return mostrarToast('❌ Indica una cantidad válida mayor a 0');
 
