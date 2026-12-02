@@ -729,7 +729,21 @@ async function reGenerarExcelAlbaran(id) {
 
         sheet.getRow(4).height = 13.5; sheet.getRow(5).height = 36.75;
         
-        // Recupera idEmpresa guardado (ej. 110º), o lo detecta del ID OBRA si empieza por (110º), o usa 134º por defecto
+        // Si el modal Editar está abierto para este albarán, sincronizamos al instante lo escrito en pantalla
+        const modalEditAbierto = document.getElementById('modalEditarAlbaran')?.classList.contains('active') && document.getElementById('editIdAlbaran')?.value === id;
+        if (modalEditAbierto) {
+            alb.idObra = (document.getElementById('editIdObra')?.value || alb.idObra || '').trim().toUpperCase();
+            alb.fecha = document.getElementById('editFecha')?.value || alb.fecha;
+            alb.jefeObra = (document.getElementById('editJefeObra')?.value || alb.jefeObra || '').trim().toUpperCase();
+            alb.cuentaCargo = document.getElementById('editCuentaCargo')?.value || alb.cuentaCargo || '';
+            alb.crLateral = (document.getElementById('editCrLateral')?.value || '').trim().toUpperCase();
+            alb.poblacion = (document.getElementById('editPoblacion')?.value || '').trim().toUpperCase();
+            alb.nAlbaran = (document.getElementById('editNAlbaran')?.value || '').trim();
+            alb.idEmpresa = (document.getElementById('editIdEmpresa')?.value || '').trim().toUpperCase();
+            alb.contrata = (document.getElementById('editContrata')?.value || 'REDES CARRERAS S.L.').trim().toUpperCase();
+            guardarTodosLosDatos();
+        }
+
         const matchPrefijo = String(alb.idObra || '').match(/^\(([^)]+)\)/);
         const idEmpresaReal = alb.idEmpresa || (matchPrefijo ? matchPrefijo[1] : '134º');
 
@@ -879,6 +893,49 @@ function abrirModalEditarAlbaran(id) {
     document.getElementById('editObservaciones').value = albaranSeleccionado.observaciones || '';
     
     const formBody = document.getElementById('formEditarAlbaran');
+
+    // Crear casillas de datos del Excel (CR y Lateral, Población, Nº Albarán, Nº Cabecera y Contrata) si no existen
+    let extraFieldsDiv = document.getElementById('camposExtraExcelEdit');
+    if (!extraFieldsDiv) {
+        extraFieldsDiv = document.createElement('div');
+        extraFieldsDiv.id = 'camposExtraExcelEdit';
+        extraFieldsDiv.style.display = 'grid';
+        extraFieldsDiv.style.gridTemplateColumns = '1fr 1fr';
+        extraFieldsDiv.style.gap = '10px';
+        extraFieldsDiv.style.marginBottom = '12px';
+        extraFieldsDiv.innerHTML = `
+            <div class="form-group" style="margin-bottom:0;">
+                <label>CR y Lateral</label>
+                <input type="text" id="editCrLateral" placeholder="Ej: MAD10052-CR004901-02">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Población</label>
+                <input type="text" id="editPoblacion" placeholder="Ej: MADRID">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Nº de Albarán</label>
+                <input type="text" id="editNAlbaran" placeholder="Ej: 1º">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+                <label>Nº Cabecera (E4)</label>
+                <input type="text" id="editIdEmpresa" placeholder="Ej: 110º o 134º">
+            </div>
+            <div class="form-group" style="grid-column: span 2; margin-bottom:0;">
+                <label>Contrata</label>
+                <input type="text" id="editContrata" placeholder="REDES CARRERAS S.L.">
+            </div>
+        `;
+        const obsGroup = document.getElementById('editObservaciones')?.closest('.form-group');
+        if (obsGroup) formBody.insertBefore(extraFieldsDiv, obsGroup);
+        else formBody.prepend(extraFieldsDiv);
+    }
+
+    const matchPref = String(albaranSeleccionado.idObra || '').match(/^\(([^)]+)\)/);
+    document.getElementById('editCrLateral').value = albaranSeleccionado.crLateral || '';
+    document.getElementById('editPoblacion').value = albaranSeleccionado.poblacion || '';
+    document.getElementById('editNAlbaran').value = albaranSeleccionado.nAlbaran || '';
+    document.getElementById('editIdEmpresa').value = albaranSeleccionado.idEmpresa || (matchPref ? matchPref[1] : '134º');
+    document.getElementById('editContrata').value = albaranSeleccionado.contrata || 'REDES CARRERAS S.L.';
 
     // Contenedor de edición de materiales del albarán
     let matContainer = document.getElementById('editarMaterialesAlbaranContainer');
@@ -1132,6 +1189,11 @@ function finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, nuev
     albaran.empresa = emp; albaran.idObra = formData.get('idObra').toUpperCase(); albaran.fecha = formData.get('fecha');
     albaran.cuentaCargo = formData.get('cuentaCargo'); albaran.tipoInstalacion = formData.get('tipoInstalacion');
     albaran.jefeObra = formData.get('jefeObra').toUpperCase(); albaran.observaciones = formData.get('observaciones') || '';
+    albaran.crLateral = (document.getElementById('editCrLateral')?.value || '').trim().toUpperCase();
+    albaran.poblacion = (document.getElementById('editPoblacion')?.value || '').trim().toUpperCase();
+    albaran.nAlbaran = (document.getElementById('editNAlbaran')?.value || '').trim();
+    albaran.idEmpresa = (document.getElementById('editIdEmpresa')?.value || '134º').trim().toUpperCase();
+    albaran.contrata = (document.getElementById('editContrata')?.value || 'REDES CARRERAS S.L.').trim().toUpperCase();
     if(archivoInfo) albaran.archivo = archivoInfo;
 
     const accionEstado = albaran.estado === 'pendiente' ? 'pendiente_recepcion' : 'entrada';
