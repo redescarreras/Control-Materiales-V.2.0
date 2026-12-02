@@ -729,24 +729,27 @@ async function reGenerarExcelAlbaran(id) {
 
         sheet.getRow(4).height = 13.5; sheet.getRow(5).height = 36.75;
         
-        // Si el modal Editar está abierto para este albarán, leemos las casillas SIN borrar lo que ya tuviera guardado
-        const modalEditAbierto = document.getElementById('modalEditarAlbaran')?.classList.contains('active') && document.getElementById('editIdAlbaran')?.value === id;
-        if (modalEditAbierto) {
-            const elCr = document.getElementById('editCrLateral');
-            const elPob = document.getElementById('editPoblacion');
-            const elNum = document.getElementById('editNAlbaran');
-            const elEmpId = document.getElementById('editIdEmpresa');
-            const elCon = document.getElementById('editContrata');
+        // Si el modal Editar está abierto, leemos directamente las casillas en pantalla y guardamos en Firebase
+        if (document.getElementById('modalEditarAlbaran')?.classList.contains('active')) {
+            const valObra = document.getElementById('editIdObra')?.value?.trim();
+            const valFecha = document.getElementById('editFecha')?.value;
+            const valJefe = document.getElementById('editJefeObra')?.value?.trim();
+            const valCuenta = document.getElementById('editCuentaCargo')?.value?.trim();
+            const valCr = document.getElementById('editCrLateral')?.value?.trim();
+            const valPob = document.getElementById('editPoblacion')?.value?.trim();
+            const valNum = document.getElementById('editNAlbaran')?.value?.trim();
+            const valEmpId = document.getElementById('editIdEmpresa')?.value?.trim();
+            const valCon = document.getElementById('editContrata')?.value?.trim();
 
-            alb.idObra = (document.getElementById('editIdObra')?.value || alb.idObra || '').trim().toUpperCase();
-            alb.fecha = document.getElementById('editFecha')?.value || alb.fecha;
-            alb.jefeObra = (document.getElementById('editJefeObra')?.value || alb.jefeObra || '').trim().toUpperCase();
-            alb.cuentaCargo = document.getElementById('editCuentaCargo')?.value || alb.cuentaCargo || '';
-            if (elCr) alb.crLateral = (elCr.value.trim() || alb.crLateral || '').toUpperCase();
-            if (elPob) alb.poblacion = (elPob.value.trim() || alb.poblacion || '').toUpperCase();
-            if (elNum) alb.nAlbaran = elNum.value.trim() || alb.nAlbaran || '';
-            if (elEmpId) alb.idEmpresa = (elEmpId.value.trim() || alb.idEmpresa || '').toUpperCase();
-            if (elCon) alb.contrata = (elCon.value.trim() || alb.contrata || 'REDES CARRERAS S.L.').toUpperCase();
+            if (valObra) alb.idObra = valObra.toUpperCase();
+            if (valFecha) alb.fecha = valFecha;
+            if (valJefe) alb.jefeObra = valJefe.toUpperCase();
+            if (valCuenta) alb.cuentaCargo = valCuenta;
+            if (valCr !== undefined && valCr !== '') alb.crLateral = valCr.toUpperCase();
+            if (valPob !== undefined && valPob !== '') alb.poblacion = valPob.toUpperCase();
+            if (valNum !== undefined && valNum !== '') alb.nAlbaran = valNum;
+            if (valEmpId !== undefined && valEmpId !== '') alb.idEmpresa = valEmpId.toUpperCase();
+            if (valCon !== undefined && valCon !== '') alb.contrata = valCon.toUpperCase();
             guardarTodosLosDatos();
         }
 
@@ -758,17 +761,24 @@ async function reGenerarExcelAlbaran(id) {
         sheet.getCell('E5').value = 'V16'; sheet.getCell('E5').font = { name: 'Times New Roman', size: 14, bold: true, underline: 'single' }; sheet.getCell('E5').alignment = alignCenter; sheet.getCell('E5').border = borderOuter;
         
         sheet.getRow(6).height = 21.75; sheet.getRow(7).height = 20.25; sheet.getRow(8).height = 20.25; sheet.getRow(9).height = 20.45;
-        sheet.mergeCells('D6:E6'); sheet.mergeCells('D7:E7'); sheet.mergeCells('D8:E8'); sheet.mergeCells('D9:E9');
 
-        let fechaExcel = alb.fecha; if(alb.fecha.includes('-')) { const p = alb.fecha.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
+        let fechaExcel = alb.fecha || '';
+        if (fechaExcel.includes('-')) { const p = fechaExcel.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
         
         const cabecerasInfo = [
-            ['A6', 'ID OBRA', 'B6', alb.idObra || '', 'C6', 'CR Y LATERAL:', 'D6', alb.crLateral || ''],
-            ['A7', 'POBLACION', 'B7', alb.poblacion || '', 'C7', 'FECHA:', 'D7', fechaExcel],
-            ['A8', 'ENCARGADO', 'B8', alb.jefeObra || '', 'C8', 'N ALBARAN', 'D8', alb.nAlbaran || ''],
-            ['A9', 'CONTRATA', 'B9', alb.contrata || 'REDES CARRERAS S.L.', 'C9', 'CUENTA DE CARGO', 'D9', alb.cuentaCargo || '']
+            [6, 'ID OBRA', String(alb.idObra || ''), 'CR Y LATERAL:', String(alb.crLateral || '')],
+            [7, 'POBLACION', String(alb.poblacion || ''), 'FECHA:', String(fechaExcel)],
+            [8, 'ENCARGADO', String(alb.jefeObra || ''), 'N ALBARAN', String(alb.nAlbaran || '')],
+            [9, 'CONTRATA', String(alb.contrata || 'REDES CARRERAS S.L.'), 'CUENTA DE CARGO', String(alb.cuentaCargo || '')]
         ];
-        cabecerasInfo.forEach(row => { let c1 = sheet.getCell(row[0]); c1.value = row[1]; c1.font = fontHeader; c1.alignment = alignCenter; c1.border = borderOuter; let c2 = sheet.getCell(row[2]); c2.value = row[3]; c2.font = row[0] === 'A6' ? fontHeaderB6 : fontHeader; c2.alignment = alignLeft; c2.border = borderOuter; let c3 = sheet.getCell(row[4]); c3.value = row[5]; c3.font = fontHeader; c3.alignment = alignCenter; c3.border = borderOuter; let c4 = sheet.getCell(row[6]); c4.value = row[7]; c4.font = fontHeader; c4.alignment = alignCenter; c4.border = borderOuter; });
+        cabecerasInfo.forEach(([rNum, lbl1, val1, lbl2, val2]) => {
+            const cA = sheet.getCell(`A${rNum}`); cA.value = lbl1; cA.font = fontHeader; cA.alignment = alignCenter; cA.border = borderOuter;
+            const cB = sheet.getCell(`B${rNum}`); cB.value = val1; cB.font = rNum === 6 ? fontHeaderB6 : fontHeader; cB.alignment = alignLeft; cB.border = borderOuter;
+            const cC = sheet.getCell(`C${rNum}`); cC.value = lbl2; cC.font = fontHeader; cC.alignment = alignCenter; cC.border = borderOuter;
+            const cD = sheet.getCell(`D${rNum}`); cD.value = val2; cD.font = fontHeader; cD.alignment = alignCenter; cD.border = borderOuter;
+            const cE = sheet.getCell(`E${rNum}`); cE.border = borderOuter;
+            sheet.mergeCells(`D${rNum}:E${rNum}`);
+        });
 
         sheet.getRow(10).height = 10;
         sheet.autoFilter = 'A11:E11';
