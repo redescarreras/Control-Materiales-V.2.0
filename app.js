@@ -390,24 +390,32 @@ function abrirModalNuevoAlbaranGenerador() {
     
     DICCIONARIO_CODIGOS.forEach((item) => {
         const tr = document.createElement('tr');
-        tr.className = 'catalogo-fila'; 
-        
-        // Protegemos las comillas dobles para que no rompan el HTML
         const safeDesc = item.desc.replace(/"/g, '&quot;');
-        
-        tr.innerHTML = `
-            <td style="color: var(--text-secondary); font-family: monospace;">
-                <input type="hidden" class="gen-cod" value="${item.cod}">
-                ${item.cod}
-            </td>
-            <td style="font-weight: 500;">
-                <input type="hidden" class="gen-desc" value="${safeDesc}">
-                ${item.desc}
-            </td>
-            <td style="text-align: center;">
-                <input type="number" class="catalogo-input gen-qty" min="0" step="1" placeholder="0" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
-            </td>
-        `;
+
+        if (item.tipo === 'cabecera') {
+            tr.className = 'catalogo-cabecera';
+            tr.style.background = '#A6A6A6';
+            tr.innerHTML = `
+                <td style="background: #A6A6A6;"></td>
+                <td style="background: #A6A6A6; font-weight: 700; text-decoration: underline; color: #000; padding: 8px;">${item.desc}</td>
+                <td style="background: #A6A6A6; text-align: center; font-weight: 700; color: #000;">.</td>
+            `;
+        } else {
+            tr.className = 'catalogo-fila'; 
+            tr.innerHTML = `
+                <td style="color: var(--text-secondary); font-family: monospace;">
+                    <input type="hidden" class="gen-cod" value="${item.cod}">
+                    ${item.cod}
+                </td>
+                <td style="font-weight: 500;">
+                    <input type="hidden" class="gen-desc" value="${safeDesc}">
+                    ${item.desc}
+                </td>
+                <td style="text-align: center;">
+                    <input type="number" class="catalogo-input gen-qty" min="0" step="1" placeholder="0" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                </td>
+            `;
+        }
         tbody.appendChild(tr);
     });
     
@@ -488,7 +496,7 @@ async function generarExcelYRegistrar(e) {
         const workbook = new ExcelJS.Workbook();
         const sheet = workbook.addWorksheet('ALBARAN');
 
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
+        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: false, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
         sheet.columns = [ { width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 } ];
 
         const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} };
@@ -505,14 +513,17 @@ async function generarExcelYRegistrar(e) {
         sheet.getRow(1).height = 45; 
         try {
             if (empresa === 'Elecnor') {
-                const b64_O = await urlToBase64('O+.jpg'); const b64_Elec = await urlToBase64('ELECNOR.jpg');
-                if (b64_O) { const imgId1 = workbook.addImage({ base64: b64_O, extension: 'jpeg' }); sheet.addImage(imgId1, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); }
-                if (b64_Elec) { const imgId2 = workbook.addImage({ base64: b64_Elec, extension: 'jpeg' }); sheet.addImage(imgId2, { tl: { col: 2.5, row: 0 }, ext: { width: 220, height: 60 } }); }
+                const b64_O = (await urlToBase64('O+.jpg')) || (await urlToBase64('O+.png'));
+                const b64_Elec = (await urlToBase64('ELECNOR.jpg')) || (await urlToBase64('ELECNOR.png'));
+                if (b64_O) { const extO = b64_O.includes('image/png') ? 'png' : 'jpeg'; const imgId1 = workbook.addImage({ base64: b64_O, extension: extO }); sheet.addImage(imgId1, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); }
+                if (b64_Elec) { const extE = b64_Elec.includes('image/png') ? 'png' : 'jpeg'; const imgId2 = workbook.addImage({ base64: b64_Elec, extension: extE }); sheet.addImage(imgId2, { tl: { col: 2.5, row: 0 }, ext: { width: 220, height: 60 } }); }
             } else if (empresa === 'Zener') {
-                const b64_Zen = await urlToBase64('ZENER.jpg');
-                if (b64_Zen) { const imgId = workbook.addImage({ base64: b64_Zen, extension: 'jpeg' }); sheet.addImage(imgId, { tl: { col: 2, row: 0 }, ext: { width: 250, height: 50 } }); }
+                const b64_O = (await urlToBase64('O+.jpg')) || (await urlToBase64('O+.png'));
+                const b64_Zen = (await urlToBase64('ZENER.png')) || (await urlToBase64('ZENER.jpg'));
+                if (b64_O) { const extO = b64_O.includes('image/png') ? 'png' : 'jpeg'; const imgIdO = workbook.addImage({ base64: b64_O, extension: extO }); sheet.addImage(imgIdO, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); }
+                if (b64_Zen) { const extZ = b64_Zen.includes('image/png') ? 'png' : 'jpeg'; const imgIdZ = workbook.addImage({ base64: b64_Zen, extension: extZ }); sheet.addImage(imgIdZ, { tl: { col: 2.5, row: 0.05 }, ext: { width: 220, height: 50 } }); }
             }
-        } catch (imgError) {}
+        } catch (imgError) { console.error('Error cargando logos:', imgError); }
 
         sheet.getRow(4).height = 13.5;
         sheet.getRow(5).height = 36.75;
@@ -534,10 +545,15 @@ async function generarExcelYRegistrar(e) {
         sheet.autoFilter = 'A11:E11';
 
         sheet.getRow(11).height = 15.75;
-        sheet.getCell('A11').value = 'CODIGO'; sheet.getCell('A11').font = fontTableHeader; sheet.getCell('A11').alignment = alignLeft; sheet.getCell('A11').fill = fillGris; sheet.getCell('A11').border = borderAll;
-        sheet.mergeCells('B11:D11'); 
-        sheet.getCell('B11').value = 'DESCRIPCION'; sheet.getCell('B11').font = fontTableHeader; sheet.getCell('B11').alignment = alignLeft; sheet.getCell('B11').fill = fillGris; sheet.getCell('B11').border = borderAll;
-        sheet.getCell('E11').value = 'Uds/mts'; sheet.getCell('E11').font = fontTableHeader; sheet.getCell('E11').alignment = alignCenter; sheet.getCell('E11').fill = fillGris; sheet.getCell('E11').border = borderAll;
+        sheet.mergeCells('B11:D11');
+        ['A', 'B', 'C', 'D', 'E'].forEach(col => {
+            sheet.getCell(`${col}11`).fill = fillGris;
+            sheet.getCell(`${col}11`).border = borderAll;
+            sheet.getCell(`${col}11`).font = fontTableHeader;
+        });
+        sheet.getCell('A11').value = 'CODIGO'; sheet.getCell('A11').alignment = alignLeft;
+        sheet.getCell('B11').value = 'DESCRIPCION'; sheet.getCell('B11').alignment = alignLeft;
+        sheet.getCell('E11').value = 'Uds/mts'; sheet.getCell('E11').alignment = alignCenter;
 
         // Generamos las filas EXACTAMENTE basándonos en el row id para mantener la estructura Excel original V16
         for(let r = 12; r <= 226; r++) { // El Excel V16 original llega hasta la fila 231 antes de las firmas
@@ -562,12 +578,20 @@ async function generarExcelYRegistrar(e) {
                     }
                 }
 
-                // SI ES UNA FILA DE CABECERA (Como la 53 o la 158) LE PONEMOS EL FORMATO GRIS, ARIAL 10, NEGRITA Y SUBRAYADO
+                // SI ES UNA FILA DE CABECERA (Como la 53 o la 158) PINTAMOS TODAS LAS CELDAS A..E ANTES DE COMBINAR
                 if (itemCatalogo.tipo === 'cabecera' || r === 53 || r === 158) {
                     const fontCabecera = { name: 'Arial', size: 10, bold: true, underline: 'single' };
-                    sheet.getCell(`A${r}`).value = cod; sheet.getCell(`A${r}`).font = fontCabecera; sheet.getCell(`A${r}`).alignment = alignLeft; sheet.getCell(`A${r}`).fill = fillGris; sheet.getCell(`A${r}`).border = borderAll;
-                    sheet.mergeCells(`B${r}:D${r}`); sheet.getCell(`B${r}`).value = desc; sheet.getCell(`B${r}`).font = fontCabecera; sheet.getCell(`B${r}`).alignment = alignLeft; sheet.getCell(`B${r}`).fill = fillGris; sheet.getCell(`B${r}`).border = borderAll;
-                    sheet.getCell(`E${r}`).value = '.'; sheet.getCell(`E${r}`).font = fontCabecera; sheet.getCell(`E${r}`).alignment = alignCenter; sheet.getCell(`E${r}`).fill = fillGris; sheet.getCell(`E${r}`).border = borderAll;
+                    sheet.getCell(`A${r}`).value = cod;
+                    sheet.getCell(`B${r}`).value = desc;
+                    sheet.getCell(`E${r}`).value = '.';
+                    ['A', 'B', 'C', 'D', 'E'].forEach(col => {
+                        const c = sheet.getCell(`${col}${r}`);
+                        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFA6A6A6' } };
+                        c.border = { ...borderAll };
+                        c.font = { ...fontCabecera };
+                        c.alignment = col === 'E' ? { ...alignCenter } : { ...alignLeft };
+                    });
+                    sheet.mergeCells(`B${r}:D${r}`);
                     rowEx.hidden = false; 
                     continue; 
                 }
@@ -674,7 +698,7 @@ async function reGenerarExcelAlbaran(id) {
     try {
         const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
         
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
+        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: false, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
         sheet.columns = [{ width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 }];
         
         const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} }; 
@@ -690,9 +714,18 @@ async function reGenerarExcelAlbaran(id) {
 
         sheet.getRow(1).height = 45; 
         try {
-            if (alb.empresa === 'Elecnor') { const b64_O = await urlToBase64('O+.jpg'); const b64_Elec = await urlToBase64('ELECNOR.jpg'); if (b64_O) { const imgId1 = workbook.addImage({ base64: b64_O, extension: 'jpeg' }); sheet.addImage(imgId1, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); } if (b64_Elec) { const imgId2 = workbook.addImage({ base64: b64_Elec, extension: 'jpeg' }); sheet.addImage(imgId2, { tl: { col: 2.5, row: 0 }, ext: { width: 220, height: 60 } }); } }
-            else if (alb.empresa === 'Zener') { const b64_Zen = await urlToBase64('ZENER.jpg'); if (b64_Zen) { const imgId = workbook.addImage({ base64: b64_Zen, extension: 'jpeg' }); sheet.addImage(imgId, { tl: { col: 2, row: 0 }, ext: { width: 250, height: 50 } }); } }
-        } catch (e) {}
+            if (alb.empresa === 'Elecnor') {
+                const b64_O = (await urlToBase64('O+.jpg')) || (await urlToBase64('O+.png'));
+                const b64_Elec = (await urlToBase64('ELECNOR.jpg')) || (await urlToBase64('ELECNOR.png'));
+                if (b64_O) { const extO = b64_O.includes('image/png') ? 'png' : 'jpeg'; const imgId1 = workbook.addImage({ base64: b64_O, extension: extO }); sheet.addImage(imgId1, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); }
+                if (b64_Elec) { const extE = b64_Elec.includes('image/png') ? 'png' : 'jpeg'; const imgId2 = workbook.addImage({ base64: b64_Elec, extension: extE }); sheet.addImage(imgId2, { tl: { col: 2.5, row: 0 }, ext: { width: 220, height: 60 } }); }
+            } else if (alb.empresa === 'Zener') {
+                const b64_O = (await urlToBase64('O+.jpg')) || (await urlToBase64('O+.png'));
+                const b64_Zen = (await urlToBase64('ZENER.png')) || (await urlToBase64('ZENER.jpg'));
+                if (b64_O) { const extO = b64_O.includes('image/png') ? 'png' : 'jpeg'; const imgIdO = workbook.addImage({ base64: b64_O, extension: extO }); sheet.addImage(imgIdO, { tl: { col: 1.2, row: 0.1 }, ext: { width: 150, height: 40 } }); }
+                if (b64_Zen) { const extZ = b64_Zen.includes('image/png') ? 'png' : 'jpeg'; const imgIdZ = workbook.addImage({ base64: b64_Zen, extension: extZ }); sheet.addImage(imgIdZ, { tl: { col: 2.5, row: 0.05 }, ext: { width: 220, height: 50 } }); }
+            }
+        } catch (e) { console.error('Error cargando logos:', e); }
 
         sheet.getRow(4).height = 13.5; sheet.getRow(5).height = 36.75;
         
@@ -712,9 +745,15 @@ async function reGenerarExcelAlbaran(id) {
         sheet.autoFilter = 'A11:E11';
 
         sheet.getRow(11).height = 15.75;
-        sheet.getCell('A11').value = 'CODIGO'; sheet.getCell('A11').font = fontTableHeader; sheet.getCell('A11').alignment = alignLeft; sheet.getCell('A11').fill = fillGris; sheet.getCell('A11').border = borderAll;
-        sheet.mergeCells('B11:D11'); sheet.getCell('B11').value = 'DESCRIPCION'; sheet.getCell('B11').font = fontTableHeader; sheet.getCell('B11').alignment = alignLeft; sheet.getCell('B11').fill = fillGris; sheet.getCell('B11').border = borderAll;
-        sheet.getCell('E11').value = 'Uds/mts'; sheet.getCell('E11').font = fontTableHeader; sheet.getCell('E11').alignment = alignCenter; sheet.getCell('E11').fill = fillGris; sheet.getCell('E11').border = borderAll;
+        sheet.mergeCells('B11:D11');
+        ['A', 'B', 'C', 'D', 'E'].forEach(col => {
+            sheet.getCell(`${col}11`).fill = fillGris;
+            sheet.getCell(`${col}11`).border = borderAll;
+            sheet.getCell(`${col}11`).font = fontTableHeader;
+        });
+        sheet.getCell('A11').value = 'CODIGO'; sheet.getCell('A11').alignment = alignLeft;
+        sheet.getCell('B11').value = 'DESCRIPCION'; sheet.getCell('B11').alignment = alignLeft;
+        sheet.getCell('E11').value = 'Uds/mts'; sheet.getCell('E11').alignment = alignCenter;
 
         for(let r = 12; r <= 226; r++) { 
             const rowEx = sheet.getRow(r);
@@ -735,11 +774,20 @@ async function reGenerarExcelAlbaran(id) {
                     if(qty > 0) hidden = false;
                 }
 
+                // PINTAR CELDAS A..E EN GRIS ANTES DE COMBINAR B..D
                 if (itemCatalogo.tipo === 'cabecera' || r === 53 || r === 158) {
                     const fontCabecera = { name: 'Arial', size: 10, bold: true, underline: 'single' };
-                    sheet.getCell(`A${r}`).value = cod; sheet.getCell(`A${r}`).font = fontCabecera; sheet.getCell(`A${r}`).alignment = alignLeft; sheet.getCell(`A${r}`).fill = fillGris; sheet.getCell(`A${r}`).border = borderAll;
-                    sheet.mergeCells(`B${r}:D${r}`); sheet.getCell(`B${r}`).value = desc; sheet.getCell(`B${r}`).font = fontCabecera; sheet.getCell(`B${r}`).alignment = alignLeft; sheet.getCell(`B${r}`).border = borderAll;
-                    sheet.getCell(`E${r}`).value = '.'; sheet.getCell(`E${r}`).font = fontCabecera; sheet.getCell(`E${r}`).alignment = alignCenter; sheet.getCell(`E${r}`).fill = fillGris; sheet.getCell(`E${r}`).border = borderAll;
+                    sheet.getCell(`A${r}`).value = cod;
+                    sheet.getCell(`B${r}`).value = desc;
+                    sheet.getCell(`E${r}`).value = '.';
+                    ['A', 'B', 'C', 'D', 'E'].forEach(col => {
+                        const c = sheet.getCell(`${col}${r}`);
+                        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFA6A6A6' } };
+                        c.border = { ...borderAll };
+                        c.font = { ...fontCabecera };
+                        c.alignment = col === 'E' ? { ...alignCenter } : { ...alignLeft };
+                    });
+                    sheet.mergeCells(`B${r}:D${r}`);
                     rowEx.hidden = false; 
                     continue; 
                 }
