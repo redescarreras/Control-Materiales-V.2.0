@@ -463,8 +463,14 @@ async function generarExcelYRegistrar(e) {
     const empresa = document.getElementById('genEmpresa').value;
     const contrata = document.getElementById('genContrata').value.toUpperCase();
     const idEmpresa = document.getElementById('genIdEmpresa').value.toUpperCase() || '134º';
-    const idObra = document.getElementById('genIdObra').value.toUpperCase();
-    const crLateral = document.getElementById('genCR').value.toUpperCase();
+    const idObra = document.getElementById('genIdObra').value.trim().toUpperCase();
+    const obraSinParentesis = idObra.replace(/^\([^)]+\)\s*/, '').trim();
+    let crLateral = document.getElementById('genCR').value.trim().toUpperCase();
+    if (idObra && crLateral.startsWith(idObra)) {
+        crLateral = crLateral.slice(idObra.length).replace(/^[-_\s/]+/, '');
+    } else if (obraSinParentesis && crLateral.startsWith(obraSinParentesis)) {
+        crLateral = crLateral.slice(obraSinParentesis.length).replace(/^[-_\s/]+/, '');
+    }
     const poblacion = document.getElementById('genPoblacion').value.toUpperCase();
     
     const rawFecha = document.getElementById('genFecha').value;
@@ -496,7 +502,7 @@ async function generarExcelYRegistrar(e) {
         const workbook = new ExcelJS.Workbook();
         const sheet = workbook.addWorksheet('ALBARAN');
 
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: false, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
+        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
         sheet.columns = [ { width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 } ];
 
         const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} };
@@ -698,7 +704,7 @@ async function reGenerarExcelAlbaran(id) {
     try {
         const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet('ALBARAN');
         
-        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: false, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
+        sheet.pageSetup = { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, blackAndWhite: true, horizontalCentered: true, verticalCentered: true, margins: { left: 0.25, right: 0.25, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 } };
         sheet.columns = [{ width: 19.14 }, { width: 24.71 }, { width: 25.00 }, { width: 66.43 }, { width: 10.14 }];
         
         const borderAll = { top: {style:'thin'}, left: {style:'thin'}, bottom: {style:'thin'}, right: {style:'thin'} }; 
@@ -765,8 +771,16 @@ async function reGenerarExcelAlbaran(id) {
         let fechaExcel = alb.fecha || '';
         if (fechaExcel.includes('-')) { const p = fechaExcel.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
         
+        const obraBase = String(alb.idObra || '').replace(/^\([^)]+\)\s*/, '').trim().toUpperCase();
+        let crLimpio = String(alb.crLateral || '').trim().toUpperCase();
+        if (alb.idObra && crLimpio.startsWith(String(alb.idObra).toUpperCase())) {
+            crLimpio = crLimpio.slice(String(alb.idObra).length).replace(/^[-_\s/]+/, '');
+        } else if (obraBase && crLimpio.startsWith(obraBase)) {
+            crLimpio = crLimpio.slice(obraBase.length).replace(/^[-_\s/]+/, '');
+        }
+
         const cabecerasInfo = [
-            [6, 'ID OBRA', String(alb.idObra || ''), 'CR Y LATERAL:', String(alb.crLateral || '')],
+            [6, 'ID OBRA', String(alb.idObra || ''), 'CR Y LATERAL:', crLimpio],
             [7, 'POBLACION', String(alb.poblacion || ''), 'FECHA:', String(fechaExcel)],
             [8, 'ENCARGADO', String(alb.jefeObra || ''), 'N ALBARAN', String(alb.nAlbaran || '')],
             [9, 'CONTRATA', String(alb.contrata || 'REDES CARRERAS S.L.'), 'CUENTA DE CARGO', String(alb.cuentaCargo || '')]
@@ -954,7 +968,12 @@ function abrirModalEditarAlbaran(id) {
     }
 
     const matchPref = String(albaranSeleccionado.idObra || '').match(/^\(([^)]+)\)/);
-    document.getElementById('editCrLateral').value = albaranSeleccionado.crLateral || '';
+    const obraBaseEdit = String(albaranSeleccionado.idObra || '').replace(/^\([^)]+\)\s*/, '').trim().toUpperCase();
+    let crEditLimpio = String(albaranSeleccionado.crLateral || '').trim();
+    if (obraBaseEdit && crEditLimpio.toUpperCase().startsWith(obraBaseEdit)) {
+        crEditLimpio = crEditLimpio.slice(obraBaseEdit.length).replace(/^[-_\s/]+/, '');
+    }
+    document.getElementById('editCrLateral').value = crEditLimpio;
     document.getElementById('editPoblacion').value = albaranSeleccionado.poblacion || '';
     document.getElementById('editNAlbaran').value = albaranSeleccionado.nAlbaran || '';
     document.getElementById('editIdEmpresa').value = albaranSeleccionado.idEmpresa || (matchPref ? matchPref[1] : '134º');
@@ -1220,7 +1239,12 @@ function finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, nuev
     const elEmpId = document.getElementById('editIdEmpresa');
     const elCon = document.getElementById('editContrata');
 
-    albaran.crLateral = elCr ? elCr.value.trim().toUpperCase() : (albaran.crLateral || '');
+    const obraSinPar = albaran.idObra.replace(/^\([^)]+\)\s*/, '').trim();
+    let crGuardar = elCr ? elCr.value.trim().toUpperCase() : (albaran.crLateral || '');
+    if (obraSinPar && crGuardar.startsWith(obraSinPar)) {
+        crGuardar = crGuardar.slice(obraSinPar.length).replace(/^[-_\s/]+/, '');
+    }
+    albaran.crLateral = crGuardar;
     albaran.poblacion = elPob ? elPob.value.trim().toUpperCase() : (albaran.poblacion || '');
     albaran.nAlbaran = elNum ? elNum.value.trim() : (albaran.nAlbaran || '');
     albaran.idEmpresa = elEmpId && elEmpId.value.trim() ? elEmpId.value.trim().toUpperCase() : (albaran.idEmpresa || '134º');
