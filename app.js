@@ -2257,6 +2257,83 @@ function obtenerDatosPendientesEnCamino(tipoReporte) {
         .sort((a, b) => a.articuloLimpio.localeCompare(b.articuloLimpio));
 }
 
+function renderFilaReporteEditable(nombre, cantidad, unidad) {
+    const safeNombre = String(nombre).toUpperCase().replace(/"/g, '&quot;');
+    return `
+        <tr class="fila-rep-editable" style="border-bottom: 1px solid #eee;">
+            <td style="padding: 6px; text-align: center; width: 36px;">
+                <input type="checkbox" class="rep-incluir" checked title="Desmarca para no incluir en el PDF">
+            </td>
+            <td style="padding: 6px; font-size: 12px;">
+                <input type="text" class="rep-nombre" value="${safeNombre}" style="width: 100%; border: 1px solid transparent; background: transparent; font-size: 12px; padding: 4px;">
+            </td>
+            <td style="padding: 6px; width: 100px; text-align: center; white-space: nowrap;">
+                <input type="number" class="rep-cantidad" min="1" step="1" value="${Math.round(cantidad)}" oninput="this.value = this.value.replace(/[^0-9]/g, '')" style="width: 65px; padding: 4px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-weight: bold;">
+                <span style="font-size: 11px; color: var(--text-secondary);">${unidad}</span>
+                <input type="hidden" class="rep-unidad" value="${unidad}">
+            </td>
+        </tr>
+    `;
+}
+
+function filtrarOpcionesCatalogoReporte() {
+    const q = (document.getElementById('filtroSelectRepMat')?.value || '').toLowerCase();
+    const sel = document.getElementById('selectNuevoMatReporte');
+    if (!sel) return;
+    sel.innerHTML = DICCIONARIO_CODIGOS
+        .filter(d => {
+            if (d.tipo === 'cabecera') return false;
+            if (reporteActual === 'cables_pendientes' && d.tipo !== 'cable') return false;
+            return d.cod.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q);
+        })
+        .map(d => `<option value="${d.row}">${d.cod} - ${d.desc}</option>`)
+        .join('');
+}
+window.filtrarOpcionesCatalogoReporte = filtrarOpcionesCatalogoReporte;
+
+function agregarMaterialExtraAlReporte() {
+    const sel = document.getElementById('selectNuevoMatReporte');
+    const qtyInput = document.getElementById('cantNuevoMatReporte');
+    if (!sel || sel.value === '') return;
+
+    const item = DICCIONARIO_CODIGOS.find(d => d.row === parseInt(sel.value));
+    const cant = parseInt(qtyInput.value) || 0;
+    if (!item || cant <= 0) return mostrarToast('❌ Indica una cantidad válida mayor a 0');
+
+    const unidad = (item.tipo === 'cable' || item.tipo === 'subconducto') ? 'm' : 'u';
+    const nombreUpper = item.desc.toUpperCase().trim();
+    const tbody = document.getElementById('tablaReporteEditableBody');
+    if (!tbody) return;
+
+    // Quitamos el aviso de tabla vacía si lo hubiera
+    const filaVacia = tbody.querySelector('.fila-rep-vacia');
+    if (filaVacia) filaVacia.remove();
+
+    // Si ya existe en la lista, le sumamos la cantidad y nos aseguramos de que quede marcado
+    let existente = false;
+    tbody.querySelectorAll('.fila-rep-editable').forEach(tr => {
+        const nomInput = tr.querySelector('.rep-nombre');
+        if (nomInput && nomInput.value.trim().toUpperCase() === nombreUpper) {
+            const cantEl = tr.querySelector('.rep-cantidad');
+            const checkEl = tr.querySelector('.rep-incluir');
+            cantEl.value = (parseInt(cantEl.value) || 0) + cant;
+            if (checkEl) checkEl.checked = true;
+            existente = true;
+        }
+    });
+
+    if (!existente) {
+        tbody.insertAdjacentHTML('beforeend', renderFilaReporteEditable(nombreUpper, cant, unidad));
+        // Hacemos scroll hacia abajo para que veas la nueva fila recién añadida
+        const contenedorTabla = tbody.closest('div');
+        if (contenedorTabla) contenedorTabla.scrollTop = contenedorTabla.scrollHeight;
+    }
+
+    qtyInput.value = 1;
+    mostrarToast(`➕ Añadido al reporte: ${cant}${unidad}`);
+}
+window.agregarMaterialExtraAlReporte = agregarMaterialExtraAlReporte;
+
 function abrirModalReportes(tipo) {
     reporteActual = tipo;
     const modal = document.getElementById('modalReportes');
@@ -2276,50 +2353,49 @@ function abrirModalReportes(tipo) {
         const modalContent = modal.querySelector('.modal-content');
         if (modalContent) modalContent.style.maxWidth = '720px';
 
-        if (datosReporteEditables.length === 0) {
-            editorDiv.style.display = 'block';
-            editorDiv.innerHTML = `<p style="padding: 16px; background: var(--bg-system); border-radius: 8px; text-align: center; color: var(--text-secondary); font-size: 13px;">No hay materiales ni cables pendientes en camino actualmente.</p>`;
-        } else {
-            const filas = datosReporteEditables.map((item, idx) => `
-                <tr class="fila-rep-editable" data-idx="${idx}" style="border-bottom: 1px solid #eee;">
-                    <td style="padding: 6px; text-align: center; width: 36px;">
-                        <input type="checkbox" class="rep-incluir" checked title="Desmarca para no incluir en el PDF">
-                    </td>
-                    <td style="padding: 6px; font-size: 12px;">
-                        <input type="text" class="rep-nombre" value="${item.articuloLimpio.replace(/"/g, '&quot;')}" style="width: 100%; border: 1px solid transparent; background: transparent; font-size: 12px; padding: 4px;">
-                    </td>
-                    <td style="padding: 6px; width: 100px; text-align: center; white-space: nowrap;">
-                        <input type="number" class="rep-cantidad" min="1" step="1" value="${Math.round(item.cantidad)}" oninput="this.value = this.value.replace(/[^0-9]/g, '')" style="width: 65px; padding: 4px; text-align: center; border: 1px solid #ccc; border-radius: 4px; font-weight: bold;">
-                        <span style="font-size: 11px; color: var(--text-secondary);">${item.unidad}</span>
-                        <input type="hidden" class="rep-unidad" value="${item.unidad}">
-                    </td>
-                </tr>
-            `).join('');
+        const filas = datosReporteEditables.length > 0
+            ? datosReporteEditables.map(item => renderFilaReporteEditable(item.articuloLimpio, item.cantidad, item.unidad)).join('')
+            : `<tr class="fila-rep-vacia"><td colspan="3" style="padding: 16px; text-align: center; color: var(--text-secondary); font-size: 12px;">No hay materiales pendientes en camino. Puedes añadir cualquiera desde el catálogo inferior.</td></tr>`;
 
-            editorDiv.style.display = 'block';
-            editorDiv.innerHTML = `
-                <div style="background: var(--bg-system); padding: 12px; border-radius: 10px; border: 1px solid #E5E5EA;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
-                        <strong style="font-size: 13px;">✏️ Revisar / Ajustar antes de generar el PDF:</strong>
-                        <span style="font-size: 11px; color: var(--text-secondary);">Desmarca o cambia cantidades si no quieres pedir algo aún</span>
-                    </div>
-                    <div style="max-height: 280px; overflow-y: auto; background: #fff; border-radius: 8px; border: 1px solid #ddd;">
-                        <table style="width: 100%; border-collapse: collapse;">
-                            <thead>
-                                <tr style="background: #f0f0f5; font-size: 11px; text-align: left;">
-                                    <th style="padding: 6px; text-align: center;">Pedir</th>
-                                    <th style="padding: 6px;">Material / Cable / Subconducto</th>
-                                    <th style="padding: 6px; text-align: center;">Cantidad</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tablaReporteEditableBody">
-                                ${filas}
-                            </tbody>
-                        </table>
+        const opcionesCatalogo = DICCIONARIO_CODIGOS
+            .filter(d => d.tipo !== 'cabecera' && (tipo !== 'cables_pendientes' || d.tipo === 'cable'))
+            .map(d => `<option value="${d.row}">${d.cod} - ${d.desc}</option>`)
+            .join('');
+
+        editorDiv.style.display = 'block';
+        editorDiv.innerHTML = `
+            <div style="background: var(--bg-system); padding: 12px; border-radius: 10px; border: 1px solid #E5E5EA;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px; flex-wrap: wrap; gap: 4px;">
+                    <strong style="font-size: 13px;">✏️ Revisar / Ajustar antes de generar el PDF:</strong>
+                    <span style="font-size: 11px; color: var(--text-secondary);">Desmarca, ajusta o añade material extra</span>
+                </div>
+                <div style="max-height: 240px; overflow-y: auto; background: #fff; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 10px;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="background: #f0f0f5; font-size: 11px; text-align: left;">
+                                <th style="padding: 6px; text-align: center;">Pedir</th>
+                                <th style="padding: 6px;">Material / Cable / Subconducto</th>
+                                <th style="padding: 6px; text-align: center;">Cantidad</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaReporteEditableBody">
+                            ${filas}
+                        </tbody>
+                    </table>
+                </div>
+                <div style="background: #fff; padding: 10px; border-radius: 8px; border: 1px dashed #bbb;">
+                    <label style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 6px;">➕ Añadir otro material o cable del catálogo al reporte:</label>
+                    <input type="text" id="filtroSelectRepMat" placeholder="🔍 Buscar en el catálogo por código o nombre (ej: PKP, 101014J, FOSC)..." oninput="filtrarOpcionesCatalogoReporte()" style="width: 100%; padding: 6px 8px; margin-bottom: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px;">
+                    <div style="display: flex; gap: 6px; align-items: center;">
+                        <select id="selectNuevoMatReporte" style="flex: 1; padding: 6px; border: 1px solid #ccc; border-radius: 6px; font-size: 12px; max-width: 70%;">
+                            ${opcionesCatalogo}
+                        </select>
+                        <input type="number" id="cantNuevoMatReporte" min="1" step="1" value="1" oninput="this.value = this.value.replace(/[^0-9]/g, '')" style="width: 70px; padding: 6px; border: 1px solid #ccc; border-radius: 6px; text-align: center;">
+                        <button type="button" class="btn btn-info" style="padding: 6px 12px; font-size: 12px;" onclick="agregarMaterialExtraAlReporte()">Añadir</button>
                     </div>
                 </div>
-            `;
-        }
+            </div>
+        `;
     } else {
         editorDiv.style.display = 'none';
         editorDiv.innerHTML = '';
