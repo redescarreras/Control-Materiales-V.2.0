@@ -3515,6 +3515,7 @@ function abrirExpedienteObra(idObraRaw) {
         </div>`).join('')
         : `<p style="font-size:12.5px; color:var(--text-secondary);">Sin devoluciones registradas.</p>`;
 
+    const safeClavePdf = claveObra.replace(/'/g, "\\'");
     const modalHtml = `
     <div id="modalExpedienteObra" class="modal active">
         <div class="modal-content" style="max-width: 760px;">
@@ -3542,6 +3543,10 @@ function abrirExpedienteObra(idObraRaw) {
                 <div class="expediente-section" style="margin-bottom:0;">
                     <h4>↩️ Devoluciones (${devObra.length})</h4>
                     ${htmlDevs}
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('modalExpedienteObra').remove()">Cerrar</button>
+                    <button type="button" class="btn btn-primary" onclick="descargarExpedienteObraPDF('${safeClavePdf}')">⬇️ Descargar Resumen PDF</button>
                 </div>
             </div>
         </div>
