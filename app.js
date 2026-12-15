@@ -105,13 +105,13 @@ const DICCIONARIO_CODIGOS = [
     { cod: "102060J", desc: "Splitter 1:16 para FOSC/Nueva OTE2-16", tipo: "material", row: 96 },
     { cod: "102061J", desc: "Caja MB2 funcionalidad \"operador + cliente\" marcado Orange", tipo: "material", row: 97 },
     { cod: "102062J", desc: "Caja MB2 funcionalidad  operador marcado Orange", tipo: "material", row: 98 },
-    { cod: "102067J", desc: "Kit de sellado FOSC para 4 cables Ø7mm", tipo: "cable", row: 99 },
-    { cod: "102068J", desc: "Kit de sellado FOSC para 1 cable Ø20mm", tipo: "cable", row: 100 },
+    { cod: "102067J", desc: "Kit de sellado FOSC para 4 cables Ø7mm", tipo: "material", row: 99 },
+    { cod: "102068J", desc: "Kit de sellado FOSC para 1 cable Ø20mm", tipo: "material", row: 100 },
     { cod: "102069J", desc: "Caja Terminal OTE16 o similar IP65 con Splitter 1:16 y 16 puertos de salida conectorizados", tipo: "material", row: 101 },
     { cod: "102072J", desc: "Caja de empalme TENIO B6 equipada para 16 acometidas de cliente", tipo: "material", row: 102 },
     { cod: "102073J", desc: "Splitter 2x1:4 para MOBI", tipo: "material", row: 103 },
     { cod: "102074J", desc: "Soporte poste para nueva OTE2-16", tipo: "material", row: 104 },
-    { cod: "102075J", desc: "Caja de derivación estanca tipo TBE-I4 o similar de 2 acometidas para cable Flextube G.657A2", tipo: "cable", row: 105 },
+    { cod: "102075J", desc: "Caja de derivación estanca tipo TBE-I4 o similar de 2 acometidas para cable Flextube G.657A2", tipo: "material", row: 105 },
     { cod: "102076J", desc: "Kit de extensión FIST de BC a BD", tipo: "material", row: 106 },
     { cod: "102077J", desc: "Kit de extensión FIST de BD a BE", tipo: "material", row: 107 },
     { cod: "102084J", desc: "Bandeja de FO 19_ETSI F200 con capacidad para 16SC, dos bandeja de empalme de 12 posiciones y 8 tap", tipo: "material", row: 108 },
@@ -124,7 +124,7 @@ const DICCIONARIO_CODIGOS = [
     { cod: "102091J", desc: "Suministro de caja Terminal miniOTE2-8 con 1 Splitter 1:16 y 8 puertos de salida conectorizados Optitap, con marcado Orange", tipo: "material", row: 115 },
     { cod: "102092J", desc: "Suministro de caja Terminal OTE2-8 con 1 Splitter 1:16 y 8 puertos de salida conectorizados Optitap, con marcado Orange", tipo: "material", row: 116 },
     { cod: "102093J", desc: "Suministro de caja de empalme BPEO-1,5 hasta 128 fusiones, con marcado Orange", tipo: "material", row: 117 },
-    { cod: "102096J", desc: "Suministro de Kit de sellado de Gel para 2 cables Ø8-12 mm (para uso en FOSC350C Tyco)", tipo: "cable", row: 118 },
+    { cod: "102075J", desc: "Caja de derivación estanca tipo TBE-I4 o similar de 2 acometidas para cable Flextube G.657A2", tipo: "material", row: 105 },
     { cod: "102112J", desc: "Suministro de Splitter 1:16 planar preconectorizado", tipo: "material", row: 119 },
     { cod: "102113J", desc: "Suministro de Splitter 1:4 3M fuera de bandeja", tipo: "material", row: 120 },
     { cod: "102114J", desc: "Armario Intemperie CTO 48 NO DV", tipo: "material", row: 121 },
@@ -134,7 +134,7 @@ const DICCIONARIO_CODIGOS = [
     { cod: "102119J", desc: "TENIO B6 64 FO", tipo: "material", row: 125 },
     { cod: "102120J", desc: "TENIO C6 128 FO.", tipo: "material", row: 126 },
     { cod: "102122J", desc: "Bandeja F.O 19 con Splitter 1:16", tipo: "material", row: 127 },
-    { cod: "102124J", desc: "Kit Sellado salida cable para TENIO-SKG2-13/16mm", tipo: "cable", row: 128 },
+    { cod: "102124J", desc: "Kit Sellado salida cable para TENIO-SKG2-13/16mm", tipo: "material", row: 128 },
     { cod: "102125J", desc: "CTO retractable con DV4 SC/APC", tipo: "material", row: 129 },
     { cod: "102126J", desc: "kit decuperación fibra para CTO retractable", tipo: "material", row: 130 },
     { cod: "102128J", desc: "Bandeja Splitter 1:16 para caja FIST", tipo: "material", row: 131 },
@@ -149,7 +149,7 @@ const DICCIONARIO_CODIGOS = [
     { cod: "102137J", desc: "MST 4 puertos DV4 100mts", tipo: "material", row: 140 },
     { cod: "102138J", desc: "MST 4 puertos DV4 150mts", tipo: "material", row: 141 },
     { cod: "102139J", desc: "Caja SCIL-A-S48 de 8 puertos funcionalidad CTO_C.Empalme", tipo: "material", row: 142 },
-    { cod: "102140J", desc: "Cable IFC de 8 fibras para OMX de planta externa", tipo: "cable", row: 143 },
+    { cod: "102140J", desc: "Cable IFC de 8 fibras para OMX de planta externa", tipo: "material", row: 143 },
     { cod: "102141J", desc: "Bandeja de 32 F.O 19' equipado con 2 Splitter 1:16", tipo: "material", row: 144 },
     { cod: "102142J", desc: "CTO sec prodigy 8 puertos +1dv16 gris", tipo: "material", row: 145 },
     { cod: "102143J", desc: "CTO satelite sec prodigy 8 puertos gris", tipo: "material", row: 146 },
@@ -172,7 +172,7 @@ const DICCIONARIO_CODIGOS = [
     { cod: "D15160010023", desc: "BRIDA 370X7,6(BOLSA DE 100 UNIDADES)", tipo: "material", row: 163 },
     { cod: "D15160010025", desc: "BRIDA/CINTILLO REUTILIZABLE KIT(INCLUYE 75 CABEZAS)", tipo: "material", row: 164 },
     { cod: "D15160010025", desc: "CABEZA PARA BRIDA/CINTILLO REUTILIZABLE(SOLO CABEZA, BOLSA DE 75 UNIDADES)", tipo: "material", row: 165 },
-    { cod: "D06020040001", desc: "CABLE DE ACERO 1,6(CON CUBIERTA PLASTIFICADA)", tipo: "cable", row: 166 },
+    { cod: "D06020040001", desc: "CABLE DE ACERO 1,6(CON CUBIERTA PLASTIFICADA)", tipo: "material", row: 166 },
     { cod: "D15120060001", desc: "CHUPETA M16(TUERCA CANCAMO)", tipo: "material", row: 167 },
     { cod: "D02180260004", desc: "CINTA AISLANTE NARANJA", tipo: "material", row: 168 },
     { cod: "D02180260019", desc: "CINTA AISLANTE NEGRA", tipo: "material", row: 169 },
@@ -189,7 +189,7 @@ const DICCIONARIO_CODIGOS = [
     { cod: "D15020020012", desc: "CUERDA NEGRA (1300 METROS POR ROLLO)", tipo: "material", row: 180 },
     { cod: "D19040050017", desc: "DIGITO 0-9 Y GUION 20MM", tipo: "material", row: 181 },
     { cod: "D19040050014", desc: "DIGITO \"E\" DE ORANGE", tipo: "material", row: 182 },
-    { cod: "U61060110003", desc: "ESCUADRA ANCLAJE PARA RETENCION CABLES DE ACOMETIDA", tipo: "cable", row: 183 },
+    { cod: "U61060110003", desc: "ESCUADRA ANCLAJE PARA RETENCION CABLES DE ACOMETIDA", tipo: "material", row: 183 },
     { cod: "D19040050014", desc: "ETIQUETAS ORANGE 3M(JUEGO DE 100 CON 200 BRIDAS)", tipo: "material", row: 184 },
     { cod: "D08140410009", desc: "GANCHO ACERO P.AISLADOR - RETENEDOR", tipo: "material", row: 185 },
     { cod: "D08140120023", desc: "GRAPA DE PARED 00 (BOLSA DE 100 UNIDADES) (CAJA DE 1200 UNIDADES)", tipo: "material", row: 186 },
@@ -292,12 +292,99 @@ document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('tipoCableMerma').innerHTML = CABLE_OPTIONS_HTML;
 });
 
+// Mapa oficial de los 41 cables del Excel V16 (filas 12 a 52: 101001J .. 101052J)
+function normalizarNombreCableOficial(nombreRaw) {
+    const limpio = String(nombreRaw || '').trim();
+    if (!limpio) return null;
+    const matchCable = DICCIONARIO_CODIGOS.find(
+        d => d.row >= 12 && d.row <= 52 && d.desc.trim().toLowerCase() === limpio.toLowerCase()
+    );
+    return matchCable ? matchCable.desc : null;
+}
+
+let saneamientoCablesEjecutado = false;
+
+function sanearYUnificarCablesEnNube() {
+    if (saneamientoCablesEjecutado || !Array.isArray(cables) || cables.length === 0) return;
+
+    let huboCambios = false;
+    const cablesLimpios = [];
+    const materialesReubicados = [];
+
+    cables.forEach(c => {
+        const metros = parseFloat(c.metros) || 0;
+        // 1. Eliminar registros fantasma de 0 metros (basura de albaranes antiguos)
+        if (metros <= 0) {
+            huboCambios = true;
+            return;
+        }
+
+        const nombreActual = String(c.tipoCable || '').trim();
+        const nombreOficial = normalizarNombreCableOficial(nombreActual);
+
+        if (nombreOficial) {
+            // 2. Es uno de los 41 cables oficiales: unificamos su nombre exacto (evita duplicados MAYÚSCULAS/minúsculas)
+            if (c.tipoCable !== nombreOficial) {
+                c.tipoCable = nombreOficial;
+                huboCambios = true;
+            }
+            cablesLimpios.push(c);
+        } else {
+            // 3. No es uno de los 41 cables (ej: Kit sellado FOSC, Escuadra, Cable acero) -> si tiene cantidad > 0 lo pasamos a Materiales Generales sin perderlo
+            huboCambios = true;
+            materialesReubicados.push({
+                id: c.id,
+                empresa: c.empresa || 'Elecnor',
+                tipoMaterial: 'general',
+                idObra: c.idObra || 'Almacén',
+                descripcion: nombreActual.toUpperCase(),
+                cantidad: metros,
+                accion: c.accion || 'entrada',
+                fecha: c.fecha || new Date().toISOString().split('T')[0],
+                observaciones: c.observaciones || '',
+                idAlbaranAsociado: c.idAlbaranAsociado
+            });
+        }
+    });
+
+    // Limpiamos también posibles registros de 0m/0u en subconductos y materiales generales
+    const subLenAntes = subconductos.length;
+    subconductos = subconductos.filter(s => (parseFloat(s.metros) || 0) > 0);
+    if (subconductos.length !== subLenAntes) huboCambios = true;
+
+    const matLenAntes = materialesGenerales.length;
+    materialesGenerales = materialesGenerales.filter(m => (parseFloat(m.cantidad) || 0) > 0);
+    if (materialesGenerales.length !== matLenAntes) huboCambios = true;
+
+    if (materialesReubicados.length > 0) {
+        const idsExistentes = new Set(materialesGenerales.map(m => m.id));
+        materialesReubicados.forEach(mr => {
+            if (!idsExistentes.has(mr.id)) materialesGenerales.push(mr);
+        });
+    }
+
+    saneamientoCablesEjecutado = true;
+
+    if (huboCambios) {
+        cables = cablesLimpios;
+        guardarTodosLosDatos();
+        mostrarToast('✅ Módulo Cables unificado y registros de 0m limpiados');
+    }
+}
+
+let cargasInicialesFirebase = { cables: false, subconductos: false, materiales: false };
+function intentarSaneamientoInicial() {
+    if (cargasInicialesFirebase.cables && cargasInicialesFirebase.subconductos && cargasInicialesFirebase.materiales) {
+        sanearYUnificarCablesEnNube();
+    }
+}
+
 function conectarConNube() {
     db.ref('albaranes').on('value', (snapshot) => { albaranes = parsearDatosNube(snapshot.val()); actualizarUI(); });
-    db.ref('cables').on('value', (snapshot) => { cables = parsearDatosNube(snapshot.val()); actualizarUI(); });
-    db.ref('subconductos').on('value', (snapshot) => { subconductos = parsearDatosNube(snapshot.val()); actualizarUI(); });
+    db.ref('cables').on('value', (snapshot) => { cables = parsearDatosNube(snapshot.val()); cargasInicialesFirebase.cables = true; intentarSaneamientoInicial(); actualizarUI(); });
+    db.ref('subconductos').on('value', (snapshot) => { subconductos = parsearDatosNube(snapshot.val()); cargasInicialesFirebase.subconductos = true; intentarSaneamientoInicial(); actualizarUI(); });
     db.ref('devoluciones').on('value', (snapshot) => { devoluciones = parsearDatosNube(snapshot.val()); actualizarUI(); });
-    db.ref('materialesGenerales').on('value', (snapshot) => { materialesGenerales = parsearDatosNube(snapshot.val()); actualizarOpcionesMaterialesGral(); actualizarUI(); });
+    db.ref('materialesGenerales').on('value', (snapshot) => { materialesGenerales = parsearDatosNube(snapshot.val()); cargasInicialesFirebase.materiales = true; intentarSaneamientoInicial(); actualizarOpcionesMaterialesGral(); actualizarUI(); });
 }
 
 function actualizarUI() {
@@ -661,10 +748,16 @@ async function generarExcelYRegistrar(e) {
 
         const albaranId = `ALB-${Date.now().toString().slice(-6)}`;
         lineasFirebase.forEach((lin, idx) => {
+            if ((parseFloat(lin.cantidad) || 0) <= 0) return;
             const matId = `GEN-${Date.now().toString().slice(-6)}-${idx}`;
-            if (lin.tipo_interno === 'cable') { cables.push({ id: matId, empresa: empresa, tipoMaterial: 'cable', idObra: idObra, tipoCable: lin.descripcion, metros: lin.cantidad, accion: 'pendiente_recepcion', fecha: rawFecha, observaciones: `Creado automático. Alb: ${albaranId}`, idAlbaranAsociado: albaranId });
-            } else if (lin.tipo_interno === 'subconducto') { subconductos.push({ id: matId, empresa: empresa, tipoMaterial: 'subconducto', idObra: idObra, tipoSubconducto: lin.descripcion, metros: lin.cantidad, accion: 'pendiente_recepcion', fecha: rawFecha, observaciones: `Creado automático. Alb: ${albaranId}`, idAlbaranAsociado: albaranId, solicitado: false });
-            } else { materialesGenerales.push({ id: matId, empresa: empresa, tipoMaterial: 'general', idObra: idObra, descripcion: lin.descripcion, cantidad: lin.cantidad, accion: 'pendiente_recepcion', fecha: rawFecha, observaciones: `Creado automático. Alb: ${albaranId}`, idAlbaranAsociado: albaranId }); }
+            const nombreCableOficial = normalizarNombreCableOficial(lin.descripcion);
+            if (lin.tipo_interno === 'cable' && nombreCableOficial) {
+                cables.push({ id: matId, empresa: empresa, tipoMaterial: 'cable', idObra: idObra, tipoCable: nombreCableOficial, metros: lin.cantidad, accion: 'pendiente_recepcion', fecha: rawFecha, observaciones: `Creado automático. Alb: ${albaranId}`, idAlbaranAsociado: albaranId });
+            } else if (lin.tipo_interno === 'subconducto') {
+                subconductos.push({ id: matId, empresa: empresa, tipoMaterial: 'subconducto', idObra: idObra, tipoSubconducto: lin.descripcion, metros: lin.cantidad, accion: 'pendiente_recepcion', fecha: rawFecha, observaciones: `Creado automático. Alb: ${albaranId}`, idAlbaranAsociado: albaranId, solicitado: false });
+            } else {
+                materialesGenerales.push({ id: matId, empresa: empresa, tipoMaterial: 'general', idObra: idObra, descripcion: lin.descripcion.toUpperCase(), cantidad: lin.cantidad, accion: 'pendiente_recepcion', fecha: rawFecha, observaciones: `Creado automático. Alb: ${albaranId}`, idAlbaranAsociado: albaranId });
+            }
         });
 
         const archivoInfo = { nombre: nombreArchivoDescarga, tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', tamaño: buffer.byteLength, tablaHtml: tablaHtmlStr, base64: null };
@@ -1292,9 +1385,11 @@ function finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, nuev
     materialesGenerales = materialesGenerales.filter(m => m.idAlbaranAsociado !== idAlbaran);
 
     nuevasLineas.forEach((lin, idx) => {
+        if ((parseFloat(lin.cant) || 0) <= 0) return;
         const matId = `EDT-${Date.now().toString().slice(-6)}-${idx}`;
-        if (lin.tipo === 'cable') {
-            cables.push({ id: matId, empresa: emp, tipoMaterial: 'cable', idObra: albaran.idObra, tipoCable: lin.desc, metros: lin.cant, accion: accionEstado, fecha: albaran.fecha, observaciones: `Editado en Alb: ${idAlbaran}`, idAlbaranAsociado: idAlbaran });
+        const nombreCableOficial = normalizarNombreCableOficial(lin.desc);
+        if (lin.tipo === 'cable' && nombreCableOficial) {
+            cables.push({ id: matId, empresa: emp, tipoMaterial: 'cable', idObra: albaran.idObra, tipoCable: nombreCableOficial, metros: lin.cant, accion: accionEstado, fecha: albaran.fecha, observaciones: `Editado en Alb: ${idAlbaran}`, idAlbaranAsociado: idAlbaran });
         } else if (lin.tipo === 'subconducto') {
             subconductos.push({ id: matId, empresa: emp, tipoMaterial: 'subconducto', idObra: albaran.idObra, tipoSubconducto: lin.desc, metros: lin.cant, accion: accionEstado, fecha: albaran.fecha, observaciones: `Editado en Alb: ${idAlbaran}`, idAlbaranAsociado: idAlbaran, solicitado: false });
         } else {
@@ -2161,30 +2256,31 @@ function calcularStock(tipo) {
 }
 
 function calcularStockPorTipo(tipoMaterial) {
-    const materialArray = filtrarPorEmpresa(tipoMaterial === 'cable' ? cables : subconductos);
+    const rawArray = filtrarPorEmpresa(tipoMaterial === 'cable' ? cables : subconductos)
+        .filter(m => (parseFloat(m.metros) || 0) > 0);
     const stockPorTipo = {};
-    const tipos = [...new Set(materialArray.map(m => m.tipoCable || m.tipoSubconducto))];
-    
-    tipos.forEach(tipo => {
-        const materialesDelTipo = materialArray.filter(m => (m.tipoCable || m.tipoSubconducto) === tipo);
-        let totalRecibido = 0; let totalInstalado = 0; let totalPendiente = 0; let totalPendienteRecibir = 0; let totalMerma = 0;
-        
-        materialesDelTipo.forEach(material => {
-            if (material.accion === 'entrada') totalRecibido += material.metros;
-            else if (material.accion === 'pendiente_recepcion') totalPendienteRecibir += material.metros;
-            else if (material.accion === 'merma') totalMerma += material.metros;
-            else if (material.accion === 'instalacion') {
-                totalInstalado += material.metros;
-                if (!material.solicitado) totalPendiente += material.metros;
-            }
-        });
-        
-        stockPorTipo[tipo] = {
-            recibido: totalRecibido, instalado: totalInstalado, pendiente: totalPendiente,
-            pendiente_recepcion: totalPendienteRecibir, merma: totalMerma,
-            disponible: totalRecibido - totalInstalado - totalMerma
-        };
+
+    rawArray.forEach(material => {
+        const rawNombre = String(material.tipoCable || material.tipoSubconducto || 'General').trim();
+        const nombreCanonico = tipoMaterial === 'cable'
+            ? (normalizarNombreCableOficial(rawNombre) || rawNombre)
+            : rawNombre;
+
+        if (!stockPorTipo[nombreCanonico]) {
+            stockPorTipo[nombreCanonico] = { recibido: 0, instalado: 0, pendiente: 0, pendiente_recepcion: 0, merma: 0, disponible: 0 };
+        }
+
+        const mts = parseFloat(material.metros) || 0;
+        if (material.accion === 'entrada') stockPorTipo[nombreCanonico].recibido += mts;
+        else if (material.accion === 'pendiente_recepcion') stockPorTipo[nombreCanonico].pendiente_recepcion += mts;
+        else if (material.accion === 'merma') stockPorTipo[nombreCanonico].merma += mts;
+        else if (material.accion === 'instalacion') {
+            stockPorTipo[nombreCanonico].instalado += mts;
+            if (!material.solicitado) stockPorTipo[nombreCanonico].pendiente += mts;
+        }
+        stockPorTipo[nombreCanonico].disponible = stockPorTipo[nombreCanonico].recibido - stockPorTipo[nombreCanonico].instalado - stockPorTipo[nombreCanonico].merma;
     });
+
     return stockPorTipo;
 }
 
@@ -2204,7 +2300,8 @@ function actualizarStockDisplay(tipo) {
 }
 
 function mostrarMateriales(tipo) {
-    const arr = filtrarPorEmpresa(tipo === 'cable' ? cables : subconductos);
+    const arr = filtrarPorEmpresa(tipo === 'cable' ? cables : subconductos)
+        .filter(m => (parseFloat(m.metros) || 0) > 0);
     const cont = document.getElementById(`lista-${tipo}s`);
     if(!cont) return;
 
@@ -2212,22 +2309,33 @@ function mostrarMateriales(tipo) {
 
     const agrupado = {};
     arr.forEach(m => {
-        const t = m.tipoCable || 'General';
+        const rawNombre = String(m.tipoCable || m.tipoSubconducto || 'General').trim();
+        if (tipo === 'cable' && !normalizarNombreCableOficial(rawNombre)) return;
+        const t = tipo === 'cable' ? normalizarNombreCableOficial(rawNombre) : rawNombre;
+
         if(!agrupado[t]) agrupado[t] = { items: [], r:0, i:0, p:0, pr: 0, m: 0 };
         agrupado[t].items.push(m);
         
-        if(m.accion === 'entrada') agrupado[t].r += m.metros;
-        else if (m.accion === 'pendiente_recepcion') agrupado[t].pr += m.metros;
-        else if (m.accion === 'merma') agrupado[t].m += m.metros;
+        const mts = parseFloat(m.metros) || 0;
+        if(m.accion === 'entrada') agrupado[t].r += mts;
+        else if (m.accion === 'pendiente_recepcion') agrupado[t].pr += mts;
+        else if (m.accion === 'merma') agrupado[t].m += mts;
         else {
-            agrupado[t].i += m.metros; 
+            agrupado[t].i += mts; 
             const isSolicitado = m.solicitado === true || m.accion === 'solicitado';
-            if(!isSolicitado) agrupado[t].p += m.metros;
+            if(!isSolicitado) agrupado[t].p += mts;
         }
     });
 
+    // Ordenamos los cables según el orden exacto de tu Excel V16 (101001J .. 101052J)
+    const clavesOrdenadas = Object.keys(agrupado).sort((a, b) => {
+        const rowA = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === a.toLowerCase())?.row ?? 9999;
+        const rowB = DICCIONARIO_CODIGOS.find(d => d.desc.toLowerCase() === b.toLowerCase())?.row ?? 9999;
+        return rowA - rowB;
+    });
+
     let html = '';
-    Object.keys(agrupado).forEach(t => {
+    clavesOrdenadas.forEach(t => {
         const g = agrupado[t];
         const disp = g.r - g.i - g.m; 
         let cAlerta = 'stock-positivo', tAlerta = 'A favor';
