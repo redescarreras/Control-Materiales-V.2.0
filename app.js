@@ -771,7 +771,7 @@ async function reGenerarExcelAlbaran(id) {
         let fechaExcel = alb.fecha || '';
         if (fechaExcel.includes('-')) { const p = fechaExcel.split('-'); fechaExcel = `${p[2]}/${p[1]}/${p[0]}`; }
         
-        const obraBase = String(alb.idObra || '').replace(/^\([^)]+\)\s*/, '').trim().toUpperCase();
+        const obraBase = String(alb.idObra || '').replace(/^\([^)]+\)\s*/, '').replace(/_REPETIDO$/i, '').trim().toUpperCase();
         let crLimpio = String(alb.crLateral || '').trim().toUpperCase();
         if (alb.idObra && crLimpio.startsWith(String(alb.idObra).toUpperCase())) {
             crLimpio = crLimpio.slice(String(alb.idObra).length).replace(/^[-_\s/]+/, '');
@@ -1821,21 +1821,23 @@ async function resolicitarFaltante(id) {
     if(!albOriginal) return;
 
     const nuevoId = albOriginal.id + '-RE';
+    const obraBaseOriginal = String(albOriginal.idObra || '').replace(/_REPETIDO$/i, '').trim();
+    const nuevaObraRepetida = `${obraBaseOriginal}_REPETIDO`;
     let materialMovido = 0;
 
     cables.forEach(c => {
         if (c.idAlbaranAsociado === id && c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0) { 
-            c.idAlbaranAsociado = nuevoId; materialMovido++; c.observaciones = 'Re-solicitado (Backorder)';
+            c.idAlbaranAsociado = nuevoId; c.idObra = nuevaObraRepetida; materialMovido++; c.observaciones = 'Re-solicitado (Backorder)';
         }
     });
     subconductos.forEach(s => {
         if (s.idAlbaranAsociado === id && s.accion === 'pendiente_recepcion' && (parseFloat(s.metros) || 0) > 0) { 
-            s.idAlbaranAsociado = nuevoId; materialMovido++; s.observaciones = 'Re-solicitado (Backorder)';
+            s.idAlbaranAsociado = nuevoId; s.idObra = nuevaObraRepetida; materialMovido++; s.observaciones = 'Re-solicitado (Backorder)';
         }
     });
     materialesGenerales.forEach(m => {
         if (m.idAlbaranAsociado === id && m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0) { 
-            m.idAlbaranAsociado = nuevoId; materialMovido++; m.observaciones = 'Re-solicitado (Backorder)';
+            m.idAlbaranAsociado = nuevoId; m.idObra = nuevaObraRepetida; materialMovido++; m.observaciones = 'Re-solicitado (Backorder)';
         }
     });
 
@@ -1850,7 +1852,7 @@ async function resolicitarFaltante(id) {
         crLateral: albOriginal.crLateral || '',
         poblacion: albOriginal.poblacion || '',
         nAlbaran: albOriginal.nAlbaran || '',
-        idObra: albOriginal.idObra, 
+        idObra: nuevaObraRepetida, 
         fecha: new Date().toISOString().split('T')[0], 
         cuentaCargo: albOriginal.cuentaCargo, 
         tipoInstalacion: albOriginal.tipoInstalacion,
@@ -1864,7 +1866,7 @@ async function resolicitarFaltante(id) {
 
     guardarTodosLosDatos(); 
     actualizarUI();
-    mostrarToast(`✅ Re-solicitud creada con ${materialMovido} artículo(s) en Pendientes.`);
+    mostrarToast(`✅ Re-solicitud creada (${nuevaObraRepetida}) con ${materialMovido} artículo(s).`);
 
     if (materialMovido > 0) {
         await reGenerarExcelAlbaran(nuevoId);
