@@ -116,6 +116,10 @@
                     <option value="Zener">Zener</option>
                     <option value="Magtel">Magtel</option>
                 </select>
+                <button id="btnAlertas" class="btn btn-icon btn-glass btn-alertas-wrap" title="Alertas de Stock y Pendientes" onclick="abrirModalAlertas()">
+                    🔔
+                    <span id="count-alertas" class="alerta-dot">0</span>
+                </button>
                 <button id="btnBuscar" class="btn btn-icon btn-glass" title="Buscar">🔍</button>
                 <button id="btnExportar" class="btn btn-icon btn-glass" title="Exportar Backup Local" onclick="exportarDatos()">📤</button>
                 <button id="btnImportar" class="btn btn-icon btn-glass" title="Importar Backup" onclick="abrirImportar()">📥</button>

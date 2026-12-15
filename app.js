@@ -438,6 +438,7 @@ function actualizarContadores() {
     for (const [id, valor] of Object.entries(elements)) {
         const el = document.getElementById(id); if (el) el.textContent = valor;
     }
+    if (typeof actualizarBadgeAlertas === 'function') actualizarBadgeAlertas();
 }
 
 function irAElemento(tab, id) {
@@ -1761,6 +1762,7 @@ function mostrarAlbaranes() {
             const estadoText = a.estado === 'pendiente' ? 'Pendiente' : (esFaltante ? 'Faltante' : 'Recibido');
 
             let btns = `<button class="btn btn-info" onclick="verArchivoAlbaran('${a.id}')" title="Ver Material">📄</button>`;
+            btns += `<button class="btn btn-secondary" onclick="duplicarAlbaran('${a.id}')" title="Duplicar Albarán">📋</button>`;
             if (a.estado === 'pendiente') {
                 btns += `<button class="btn btn-warning" onclick="abrirModalEditarAlbaran('${a.id}')" title="Editar">✏️</button>`;
                 btns += `<button class="btn btn-success" onclick="abrirModalRecepcion('${a.id}')" title="Marcar Recibido">✅</button>`;
@@ -1770,6 +1772,7 @@ function mostrarAlbaranes() {
             }
             btns += `<button class="btn btn-secondary" onclick="eliminarAlbaran('${a.id}')" title="Eliminar">🗑️</button>`;
 
+            const safeObraTbl = String(a.idObra || '').replace(/'/g, "\\'");
             return `
             <tr id="card-${a.id}">
                 <td>
@@ -1777,7 +1780,7 @@ function mostrarAlbaranes() {
                     ${esResolicitud ? `<span style="font-size:10px; background:var(--system-orange-bg); color:var(--system-orange); padding:2px 5px; border-radius:4px; font-weight:700; margin-left:4px;">RE</span>` : ''}
                 </td>
                 <td><span class="badge-empresa" style="margin-left:0;">${a.empresa}</span></td>
-                <td style="font-weight:600;">${a.idObra || ''}</td>
+                <td style="font-weight:600;"><span class="obra-link" onclick="abrirExpedienteObra('${safeObraTbl}')" title="Ver Expediente completo de esta obra">${a.idObra || ''}</span></td>
                 <td style="color:var(--text-secondary); font-size:12.5px;">${a.crLateral || '-'}</td>
                 <td style="white-space:nowrap;">${new Date(a.fecha).toLocaleDateString()}</td>
                 <td><span class="status-badge ${estadoClass}">${estadoText}</span></td>
@@ -1815,6 +1818,7 @@ function mostrarAlbaranes() {
         if ((a.archivo && (a.archivo.tablaHtml || a.archivo.base64)) || esResolicitud || esFaltante) {
             actions += `<button class="btn btn-info" onclick="verArchivoAlbaran('${a.id}')">📄 Ver Material</button>`;
         }
+        actions += `<button class="btn btn-secondary" onclick="duplicarAlbaran('${a.id}')">📋 Duplicar</button>`;
         
         if (a.estado === 'pendiente') {
             actions += `<button class="btn btn-warning" onclick="abrirModalEditarAlbaran('${a.id}')">✏️ Editar</button>`;
@@ -1854,7 +1858,7 @@ function mostrarAlbaranes() {
                 <span class="status-badge ${estadoClass}" style="flex-shrink:0;">${estadoText}</span>
             </div>
             <div class="albaran-info">
-                <div class="info-row"><span class="info-label">Obra:</span><span class="info-value">${a.idObra}</span></div>
+                <div class="info-row"><span class="info-label">Obra:</span><span class="info-value"><span class="obra-link" onclick="abrirExpedienteObra('${String(a.idObra || '').replace(/'/g, "\\'")}')" title="Ver Expediente completo de esta obra">${a.idObra}</span></span></div>
                 <div class="info-row"><span class="info-label">Fecha:</span><span class="info-value">${new Date(a.fecha).toLocaleDateString()}</span></div>
                 ${bloqueDetalleHtml}
             </div>
@@ -3394,3 +3398,246 @@ window.abrirModalNuevoAlbaranGenerador = function() {
     if (badge) badge.textContent = '0';
     originalAbrirModalGenerador();
 };
+
+// =========================================================
+// FASE 3: DUPLICAR ALBARÁN, EXPEDIENTE DE OBRA Y ALERTAS
+// =========================================================
+
+// 1. DUPLICAR ALBARÁN EN 1 CLIC
+function duplicarAlbaran(id) {
+    const alb = albaranes.find(a => a.id === id);
+    if (!alb) return;
+
+    window.abrirModalNuevoAlbaranGenerador();
+
+    // Rellenamos cabecera común (dejando ID Obra y CR listos para la nueva obra)
+    const setVal = (elId, val) => { const el = document.getElementById(elId); if (el && val !== undefined && val !== null) el.value = val; };
+    setVal('genEmpresa', alb.empresa || 'Elecnor');
+    setVal('genContrata', alb.contrata || 'REDES CARRERAS S.L.');
+    setVal('genIdEmpresa', alb.idEmpresa || '134º');
+    setVal('genIdObra', '');
+    setVal('genCR', '');
+    setVal('genPoblacion', alb.poblacion || '');
+    setVal('genFecha', new Date().toISOString().split('T')[0]);
+    setVal('genEncargado', alb.jefeObra || '');
+    setVal('genCuentaCargo', alb.cuentaCargo || '');
+    setVal('genTipoInstalacion', alb.tipoInstalacion || 'FTTH');
+    setVal('genObservaciones', `Duplicado de ${alb.id}`);
+
+    // Recopilamos todos los materiales del albarán original
+    const cantidadesPorDesc = new Map();
+    const mats = materialesGenerales.filter(m => m.idAlbaranAsociado === id && (parseFloat(m.cantidad) || 0) > 0);
+    const cabs = cables.filter(c => c.idAlbaranAsociado === id && (parseFloat(c.metros) || 0) > 0);
+    const subs = subconductos.filter(s => s.idAlbaranAsociado === id && (parseFloat(s.metros) || 0) > 0);
+
+    [...cabs, ...subs, ...mats].forEach(item => {
+        const desc = String(item.descripcion || item.tipoCable || item.tipoSubconducto || '').trim().toLowerCase();
+        const cant = parseInt(item.cantidad !== undefined ? item.cantidad : item.metros) || 0;
+        if (!desc || cant <= 0) return;
+        cantidadesPorDesc.set(desc, (cantidadesPorDesc.get(desc) || 0) + cant);
+    });
+
+    // Aplicamos las cantidades en la tabla del catálogo y resaltamos en verde
+    document.querySelectorAll('#catalogoTablaCuerpo .catalogo-fila').forEach(tr => {
+        const descInput = tr.querySelector('.gen-desc');
+        const qtyInput = tr.querySelector('.gen-qty');
+        if (!descInput || !qtyInput) return;
+        const key = descInput.value.trim().toLowerCase();
+        if (cantidadesPorDesc.has(key)) {
+            qtyInput.value = cantidadesPorDesc.get(key);
+            actualizarSeleccionFilaCatalogo(qtyInput);
+        }
+    });
+
+    // Activamos la vista "Solo seleccionados" para revisar rápido lo que se ha copiado
+    if (cantidadesPorDesc.size > 0) {
+        seleccionarCategoriaCatalogo('seleccionados');
+    }
+    mostrarToast(`📋 Material copiado de ${alb.id}. Indica el nuevo ID de Obra y descarga.`);
+}
+window.duplicarAlbaran = duplicarAlbaran;
+
+// 2. EXPEDIENTE COMPLETO DE OBRA
+function normalizarClaveObraExpediente(obraRaw) {
+    return String(obraRaw || '')
+        .toUpperCase()
+        .replace(/^\([^)]+\)\s*/, '')
+        .replace(/_REPETIDO$/i, '')
+        .trim();
+}
+
+function abrirExpedienteObra(idObraRaw) {
+    const claveObra = normalizarClaveObraExpediente(idObraRaw);
+    if (!claveObra) return;
+
+    const modalPrevio = document.getElementById('modalExpedienteObra');
+    if (modalPrevio) modalPrevio.remove();
+
+    const coincide = (o) => {
+        const k = normalizarClaveObraExpediente(o);
+        return k !== '' && (k === claveObra || k.includes(claveObra) || claveObra.includes(k));
+    };
+
+    const albObra = albaranes.filter(a => coincide(a.idObra));
+    const cabObra = cables.filter(c => coincide(c.idObra) && (parseFloat(c.metros) || 0) > 0);
+    const subObra = subconductos.filter(s => coincide(s.idObra) && (parseFloat(s.metros) || 0) > 0);
+    const matObra = materialesGenerales.filter(m => coincide(m.idObra) && (parseFloat(m.cantidad) || 0) > 0);
+    const devObra = devoluciones.filter(d => coincide(d.idObra));
+
+    const htmlAlbaranes = albObra.length > 0
+        ? albObra.map(a => {
+            const esFalt = a.materialFaltante && String(a.materialFaltante).trim() !== '';
+            const est = a.estado === 'pendiente' ? 'Pendiente' : (esFalt ? 'Faltante' : 'Recibido');
+            const cls = a.estado === 'pendiente' ? 'status-pendiente' : (esFalt ? 'status-faltante' : 'status-recibido');
+            return `<div class="expediente-item">
+                <div><strong class="albaran-id" style="font-size:13px;">${a.id}</strong> <span class="badge-empresa">${a.empresa}</span> <span style="color:var(--text-secondary);">(${new Date(a.fecha).toLocaleDateString()})</span></div>
+                <span class="status-badge ${cls}">${est}</span>
+            </div>`;
+        }).join('')
+        : `<p style="font-size:12.5px; color:var(--text-secondary);">Sin albaranes registrados.</p>`;
+
+    const renderMovs = (arr, campoNombre, campoCant, unidad) => {
+        if (arr.length === 0) return `<p style="font-size:12.5px; color:var(--text-secondary);">Sin movimientos registrados.</p>`;
+        return arr.map(x => {
+            const acc = x.accion === 'entrada' ? '📥 Recibido' : (x.accion === 'pendiente_recepcion' ? '⏳ En camino' : (x.accion === 'merma' ? '🗑️ Merma' : '🔧 Instalado'));
+            const col = x.accion === 'entrada' ? 'var(--system-green)' : (x.accion === 'pendiente_recepcion' ? 'var(--system-blue)' : 'var(--system-red)');
+            return `<div class="expediente-item">
+                <div style="flex:1; min-width:180px;"><b>${x[campoNombre]}</b><br><span style="font-size:11px; color:var(--text-secondary);">${new Date(x.fecha).toLocaleDateString()} · ${x.empresa}</span></div>
+                <div style="text-align:right;"><span style="font-weight:700; color:${col};">${acc}: ${x[campoCant]}${unidad}</span></div>
+            </div>`;
+        }).join('');
+    };
+
+    const htmlDevs = devObra.length > 0
+        ? devObra.map(d => `<div class="expediente-item">
+            <div><strong>${d.id}</strong> · ${d.bobinas.length} bobina(s)</div>
+            <span style="color:var(--text-secondary);">${new Date(d.fechaEntrega).toLocaleDateString()}</span>
+        </div>`).join('')
+        : `<p style="font-size:12.5px; color:var(--text-secondary);">Sin devoluciones registradas.</p>`;
+
+    const modalHtml = `
+    <div id="modalExpedienteObra" class="modal active">
+        <div class="modal-content" style="max-width: 760px;">
+            <div class="modal-header">
+                <h2>📁 Expediente de Obra: ${claveObra}</h2>
+                <button type="button" class="modal-close" onclick="document.getElementById('modalExpedienteObra').remove()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="expediente-section">
+                    <h4>📋 Albaranes (${albObra.length})</h4>
+                    ${htmlAlbaranes}
+                </div>
+                <div class="expediente-section">
+                    <h4>🔌 Cables (${cabObra.length})</h4>
+                    ${renderMovs(cabObra, 'tipoCable', 'metros', 'm')}
+                </div>
+                <div class="expediente-section">
+                    <h4>🛡️ Subconductos (${subObra.length})</h4>
+                    ${renderMovs(subObra, 'tipoSubconducto', 'metros', 'm')}
+                </div>
+                <div class="expediente-section">
+                    <h4>🛠️ Materiales (${matObra.length})</h4>
+                    ${renderMovs(matObra, 'descripcion', 'cantidad', ' u')}
+                </div>
+                <div class="expediente-section" style="margin-bottom:0;">
+                    <h4>↩️ Devoluciones (${devObra.length})</h4>
+                    ${htmlDevs}
+                </div>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+}
+window.abrirExpedienteObra = abrirExpedienteObra;
+
+// 3. CENTRO DE ALERTAS (STOCK NEGATIVO Y PENDIENTES > 7 DÍAS)
+function obtenerAlertasSistema() {
+    const hoy = new Date();
+    const pendientesAntiguos = filtrarPorEmpresa(albaranes).filter(a => {
+        if (a.estado !== 'pendiente' || !a.fecha) return false;
+        const diffDias = Math.floor((hoy - new Date(a.fecha)) / (1000 * 60 * 60 * 24));
+        return diffDias >= 7;
+    }).map(a => ({
+        id: a.id,
+        obra: a.idObra,
+        empresa: a.empresa,
+        dias: Math.floor((hoy - new Date(a.fecha)) / (1000 * 60 * 60 * 24))
+    }));
+
+    const stockNegativo = [];
+    const stCables = calcularStockPorTipo('cable');
+    Object.keys(stCables).forEach(k => {
+        if (stCables[k].disponible < 0) stockNegativo.push({ tipo: '🔌 Cable', nombre: k, disp: `${stCables[k].disponible.toFixed(1)}m` });
+    });
+
+    const stSubs = calcularStockPorTipo('subconducto');
+    Object.keys(stSubs).forEach(k => {
+        if (stSubs[k].disponible < 0) stockNegativo.push({ tipo: '🛡️ Subcond.', nombre: k, disp: `${stSubs[k].disponible.toFixed(1)}m` });
+    });
+
+    const fMat = filtrarPorEmpresa(materialesGenerales).filter(m => (parseFloat(m.cantidad) || 0) > 0);
+    const agrMat = {};
+    fMat.forEach(m => {
+        const t = m.descripcion || 'Sin nombre';
+        if (!agrMat[t]) agrMat[t] = 0;
+        if (m.accion === 'entrada') agrMat[t] += parseFloat(m.cantidad) || 0;
+        else if (m.accion === 'instalacion') agrMat[t] -= parseFloat(m.cantidad) || 0;
+    });
+    Object.keys(agrMat).forEach(k => {
+        if (agrMat[k] < 0) stockNegativo.push({ tipo: '🛠️ Material', nombre: k, disp: `${agrMat[k].toFixed(1)} u` });
+    });
+
+    return { pendientesAntiguos, stockNegativo, total: pendientesAntiguos.length + stockNegativo.length };
+}
+
+function actualizarBadgeAlertas() {
+    const dot = document.getElementById('count-alertas');
+    if (!dot) return;
+    const { total } = obtenerAlertasSistema();
+    dot.textContent = total;
+    dot.classList.toggle('visible', total > 0);
+}
+window.actualizarBadgeAlertas = actualizarBadgeAlertas;
+
+function abrirModalAlertas() {
+    const modalPrevio = document.getElementById('modalAlertasSistema');
+    if (modalPrevio) modalPrevio.remove();
+
+    const { pendientesAntiguos, stockNegativo, total } = obtenerAlertasSistema();
+
+    const htmlPend = pendientesAntiguos.length > 0
+        ? pendientesAntiguos.map(p => `<div class="expediente-item" style="cursor:pointer;" onclick="document.getElementById('modalAlertasSistema').remove(); irAElemento('albaran', '${p.id}');">
+            <div><strong class="albaran-id">${p.id}</strong> · ${p.obra} <span class="badge-empresa">${p.empresa}</span></div>
+            <span class="status-badge status-pendiente">Hace ${p.dias} días</span>
+        </div>`).join('')
+        : `<p style="font-size:12.5px; color:var(--system-green);">✅ No hay albaranes pendientes con más de 7 días.</p>`;
+
+    const htmlStock = stockNegativo.length > 0
+        ? stockNegativo.map(s => `<div class="expediente-item">
+            <div><b>${s.tipo}:</b> ${s.nombre}</div>
+            <span class="status-badge status-faltante">${s.disp}</span>
+        </div>`).join('')
+        : `<p style="font-size:12.5px; color:var(--system-green);">✅ Todo el stock está al día sin negativos.</p>`;
+
+    const modalHtml = `
+    <div id="modalAlertasSistema" class="modal active">
+        <div class="modal-content" style="max-width: 660px;">
+            <div class="modal-header">
+                <h2>🔔 Centro de Alertas (${total})</h2>
+                <button type="button" class="modal-close" onclick="document.getElementById('modalAlertasSistema').remove()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="expediente-section">
+                    <h4>⏳ Albaranes Pendientes (+7 días) (${pendientesAntiguos.length})</h4>
+                    ${htmlPend}
+                </div>
+                <div class="expediente-section" style="margin-bottom:0;">
+                    <h4>⚠️ Stock en Negativo (${stockNegativo.length})</h4>
+                    ${htmlStock}
+                </div>
+            </div>
+        </div>
+    </div>`;
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+}
+window.abrirModalAlertas = abrirModalAlertas;
