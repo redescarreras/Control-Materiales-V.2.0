@@ -146,24 +146,48 @@
             <div id="tab-content">
                 <div id="tab-pendientes" class="tab-content active">
                     <div class="tab-header">
-                        <h2>Pendientes de Recibir</h2>
-                        <p class="tab-description" id="desc-pendientes">Albaranes esperando confirmación.</p>
+                        <div class="tab-header-top">
+                            <div>
+                                <h2>Pendientes de Recibir</h2>
+                                <p class="tab-description" id="desc-pendientes">Albaranes esperando confirmación.</p>
+                            </div>
+                            <div class="view-toggle-group">
+                                <button type="button" class="view-toggle-btn active" data-view="tarjetas" onclick="cambiarVistaAlbaranes('tarjetas')">🗂️ Tarjetas</button>
+                                <button type="button" class="view-toggle-btn" data-view="tabla" onclick="cambiarVistaAlbaranes('tabla')">📋 Tabla</button>
+                            </div>
+                        </div>
                     </div>
                     <div id="lista-pendientes" class="albaranes-grid"></div>
                 </div>
 
                 <div id="tab-recibidos" class="tab-content">
                     <div class="tab-header">
-                        <h2>Albaranes Recibidos</h2>
-                        <p class="tab-description" id="desc-recibidos">Historial de entregas.</p>
+                        <div class="tab-header-top">
+                            <div>
+                                <h2>Albaranes Recibidos</h2>
+                                <p class="tab-description" id="desc-recibidos">Historial de entregas.</p>
+                            </div>
+                            <div class="view-toggle-group">
+                                <button type="button" class="view-toggle-btn active" data-view="tarjetas" onclick="cambiarVistaAlbaranes('tarjetas')">🗂️ Tarjetas</button>
+                                <button type="button" class="view-toggle-btn" data-view="tabla" onclick="cambiarVistaAlbaranes('tabla')">📋 Tabla</button>
+                            </div>
+                        </div>
                     </div>
                     <div id="lista-recibidos" class="albaranes-grid"></div>
                 </div>
 
                 <div id="tab-faltantes" class="tab-content">
                     <div class="tab-header">
-                        <h2>Material Faltante</h2>
-                        <p class="tab-description" id="desc-faltantes">Incidencias registradas.</p>
+                        <div class="tab-header-top">
+                            <div>
+                                <h2>Material Faltante</h2>
+                                <p class="tab-description" id="desc-faltantes">Incidencias registradas.</p>
+                            </div>
+                            <div class="view-toggle-group">
+                                <button type="button" class="view-toggle-btn active" data-view="tarjetas" onclick="cambiarVistaAlbaranes('tarjetas')">🗂️ Tarjetas</button>
+                                <button type="button" class="view-toggle-btn" data-view="tabla" onclick="cambiarVistaAlbaranes('tabla')">📋 Tabla</button>
+                            </div>
+                        </div>
                     </div>
                     <div id="lista-faltantes" class="albaranes-grid"></div>
                 </div>
@@ -358,6 +382,14 @@
                 
                 <h3 style="font-size: 14.5px; color: var(--primary-600); margin-bottom: 8px;">📦 Catálogo de Material (Indica solo la cantidad en lo que necesites)</h3>
                 
+                <div class="catalogo-filtros-bar" id="catalogoFiltrosBar">
+                    <button type="button" class="catalogo-chip active" data-cat="todos" onclick="seleccionarCategoriaCatalogo('todos')">Todos</button>
+                    <button type="button" class="catalogo-chip" data-cat="cable" onclick="seleccionarCategoriaCatalogo('cable')">🔌 Cables</button>
+                    <button type="button" class="catalogo-chip" data-cat="cajas" onclick="seleccionarCategoriaCatalogo('cajas')">📦 Cajas y Splitters</button>
+                    <button type="button" class="catalogo-chip" data-cat="ferreteria" onclick="seleccionarCategoriaCatalogo('ferreteria')">🛠️ Ferretería</button>
+                    <button type="button" class="catalogo-chip catalogo-chip-sel" data-cat="seleccionados" onclick="seleccionarCategoriaCatalogo('seleccionados')">✅ Solo seleccionados (<span id="count-catalogo-sel">0</span>)</button>
+                </div>
+
                 <div class="form-group" style="margin-bottom: 12px;">
                     <input type="text" id="buscadorCatalogo" placeholder="🔍 Buscar material por código o palabra..." oninput="filtrarCatalogo()">
                 </div>

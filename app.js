@@ -488,7 +488,9 @@ function abrirModalNuevoAlbaranGenerador() {
                 <td style="background: #A6A6A6; text-align: center; font-weight: 700; color: #000;">.</td>
             `;
         } else {
-            tr.className = 'catalogo-fila'; 
+            const cat = item.row <= 52 ? 'cable' : (item.row <= 157 ? 'cajas' : 'ferreteria');
+            tr.className = 'catalogo-fila';
+            tr.dataset.cat = cat;
             tr.innerHTML = `
                 <td style="color: var(--text-secondary); font-family: monospace;">
                     <input type="hidden" class="gen-cod" value="${item.cod}">
@@ -499,7 +501,7 @@ function abrirModalNuevoAlbaranGenerador() {
                     ${item.desc}
                 </td>
                 <td style="text-align: center;">
-                    <input type="number" class="catalogo-input gen-qty" min="0" step="1" placeholder="0" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                    <input type="number" class="catalogo-input gen-qty" min="0" step="1" placeholder="0" oninput="this.value = this.value.replace(/[^0-9]/g, ''); actualizarSeleccionFilaCatalogo(this);">
                 </td>
             `;
         }
@@ -1750,6 +1752,58 @@ function mostrarAlbaranes() {
     }
 
     abs.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+    if (vistaAlbaranes === 'tabla') {
+        const filasTabla = abs.map(a => {
+            const esFaltante = a.materialFaltante && String(a.materialFaltante).trim() !== "";
+            const esResolicitud = Boolean(a.isBackorder || String(a.id || '').endsWith('-RE'));
+            const estadoClass = a.estado === 'pendiente' ? 'status-pendiente' : (esFaltante ? 'status-faltante' : 'status-recibido');
+            const estadoText = a.estado === 'pendiente' ? 'Pendiente' : (esFaltante ? 'Faltante' : 'Recibido');
+
+            let btns = `<button class="btn btn-info" onclick="verArchivoAlbaran('${a.id}')" title="Ver Material">📄</button>`;
+            if (a.estado === 'pendiente') {
+                btns += `<button class="btn btn-warning" onclick="abrirModalEditarAlbaran('${a.id}')" title="Editar">✏️</button>`;
+                btns += `<button class="btn btn-success" onclick="abrirModalRecepcion('${a.id}')" title="Marcar Recibido">✅</button>`;
+            } else if (esFaltante) {
+                btns += `<button class="btn btn-warning" onclick="abrirModalEditarFaltantes('${a.id}')" title="Editar Faltantes">✏️</button>`;
+                btns += `<button class="btn btn-info" onclick="resolicitarFaltante('${a.id}')" title="Re-solicitar Faltante">🔄</button>`;
+            }
+            btns += `<button class="btn btn-secondary" onclick="eliminarAlbaran('${a.id}')" title="Eliminar">🗑️</button>`;
+
+            return `
+            <tr id="card-${a.id}">
+                <td>
+                    <span class="albaran-id">${a.id}</span>
+                    ${esResolicitud ? `<span style="font-size:10px; background:var(--system-orange-bg); color:var(--system-orange); padding:2px 5px; border-radius:4px; font-weight:700; margin-left:4px;">RE</span>` : ''}
+                </td>
+                <td><span class="badge-empresa" style="margin-left:0;">${a.empresa}</span></td>
+                <td style="font-weight:600;">${a.idObra || ''}</td>
+                <td style="color:var(--text-secondary); font-size:12.5px;">${a.crLateral || '-'}</td>
+                <td style="white-space:nowrap;">${new Date(a.fecha).toLocaleDateString()}</td>
+                <td><span class="status-badge ${estadoClass}">${estadoText}</span></td>
+                <td><div class="compact-table-actions">${btns}</div></td>
+            </tr>`;
+        }).join('');
+
+        contenedor.innerHTML = `
+        <div class="compact-table-wrap">
+            <table class="compact-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Empresa</th>
+                        <th>Obra</th>
+                        <th>CR y Lateral</th>
+                        <th>Fecha</th>
+                        <th>Estado</th>
+                        <th style="text-align:right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>${filasTabla}</tbody>
+            </table>
+        </div>`;
+        return;
+    }
 
     contenedor.innerHTML = abs.map(a => {
         const esFaltante = a.materialFaltante && String(a.materialFaltante).trim() !== "";
@@ -3253,33 +3307,90 @@ function mostrarToast(mensaje) {
 // PEGA EL CÓDIGO DEL BUSCADOR JUSTO AQUÍ, AL FINAL DEL TODO
 // =========================================================
 
+let vistaAlbaranes = 'tarjetas';
+let categoriaCatalogoActiva = 'todos';
+
+function cambiarVistaAlbaranes(modo) {
+    vistaAlbaranes = modo;
+    document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === modo);
+    });
+    mostrarAlbaranes();
+}
+window.cambiarVistaAlbaranes = cambiarVistaAlbaranes;
+
+function actualizarSeleccionFilaCatalogo(inputEl) {
+    const tr = inputEl.closest('.catalogo-fila');
+    if (tr) {
+        const cant = parseInt(inputEl.value) || 0;
+        tr.classList.toggle('fila-seleccionada', cant > 0);
+    }
+    let totalSeleccionados = 0;
+    document.querySelectorAll('#catalogoTablaCuerpo .gen-qty').forEach(inp => {
+        if ((parseInt(inp.value) || 0) > 0) totalSeleccionados++;
+    });
+    const badge = document.getElementById('count-catalogo-sel');
+    if (badge) badge.textContent = totalSeleccionados;
+    if (categoriaCatalogoActiva === 'seleccionados') filtrarCatalogo();
+}
+window.actualizarSeleccionFilaCatalogo = actualizarSeleccionFilaCatalogo;
+
+function seleccionarCategoriaCatalogo(cat) {
+    categoriaCatalogoActiva = cat;
+    document.querySelectorAll('#catalogoFiltrosBar .catalogo-chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === cat);
+    });
+    filtrarCatalogo();
+}
+window.seleccionarCategoriaCatalogo = seleccionarCategoriaCatalogo;
+
 function filtrarCatalogo() {
-    const termino = document.getElementById('buscadorCatalogo').value.toLowerCase();
+    const termino = (document.getElementById('buscadorCatalogo')?.value || '').toLowerCase();
     const filas = document.querySelectorAll('#catalogoTablaCuerpo .catalogo-fila');
-    
+    const cabeceras = document.querySelectorAll('#catalogoTablaCuerpo .catalogo-cabecera');
+
+    cabeceras.forEach(cab => {
+        cab.style.display = (categoriaCatalogoActiva === 'todos' && !termino) ? '' : 'none';
+    });
+
     filas.forEach(fila => {
         const codInput = fila.querySelector('.gen-cod');
         const descInput = fila.querySelector('.gen-desc');
-        
-        // Evitamos ocultar la fila manual si el usuario está escribiendo en ella
-        if(!codInput || !descInput || (codInput.type === 'text' && descInput.type === 'text')) return;
-        
+        const qtyInput = fila.querySelector('.gen-qty');
+
+        if (!codInput || !descInput) return;
+
+        // Filas manuales añadidas a mano siempre visibles
+        if (codInput.type === 'text' && descInput.type === 'text') {
+            fila.style.display = '';
+            return;
+        }
+
         const cod = codInput.value.toLowerCase();
         const desc = descInput.value.toLowerCase();
-        
-        if (cod.includes(termino) || desc.includes(termino)) {
-            fila.style.display = '';
-        } else {
-            fila.style.display = 'none';
-        }
+        const cant = parseInt(qtyInput?.value) || 0;
+        const catFila = fila.dataset.cat || 'ferreteria';
+
+        const coincideTexto = !termino || cod.includes(termino) || desc.includes(termino);
+        let coincideCat = true;
+        if (categoriaCatalogoActiva === 'seleccionados') coincideCat = cant > 0;
+        else if (categoriaCatalogoActiva !== 'todos') coincideCat = catFila === categoriaCatalogoActiva;
+
+        fila.style.display = (coincideTexto && coincideCat) ? '' : 'none';
     });
 }
 window.filtrarCatalogo = filtrarCatalogo;
 
-// Al abrir el modal, limpiamos el buscador para que salgan todos
+// Al abrir el modal, reseteamos buscador, categoría y contador de seleccionados
 const originalAbrirModalGenerador = window.abrirModalNuevoAlbaranGenerador;
 window.abrirModalNuevoAlbaranGenerador = function() {
     const buscador = document.getElementById('buscadorCatalogo');
     if (buscador) buscador.value = '';
+    categoriaCatalogoActiva = 'todos';
+    document.querySelectorAll('#catalogoFiltrosBar .catalogo-chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === 'todos');
+    });
+    const badge = document.getElementById('count-catalogo-sel');
+    if (badge) badge.textContent = '0';
     originalAbrirModalGenerador();
 };
