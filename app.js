@@ -1814,8 +1814,8 @@ function confirmarRecepcion() {
     if (itemsIngresados > 0) setTimeout(() => mostrarToast(`📦 ${itemsIngresados} artículo(s) ingresados al stock disponible`), 1000);
 }
 
-function resolicitarFaltante(id) {
-    if(!confirm('¿Crear un nuevo Albarán en PENDIENTES con este material para recibirlo en el futuro?')) return;
+async function resolicitarFaltante(id) {
+    if(!confirm('¿Crear un nuevo Albarán en PENDIENTES y descargar el Excel V16 con el material faltante?')) return;
     
     const albOriginal = albaranes.find(a => a.id === id);
     if(!albOriginal) return;
@@ -1824,17 +1824,17 @@ function resolicitarFaltante(id) {
     let materialMovido = 0;
 
     cables.forEach(c => {
-        if (c.idAlbaranAsociado === id && c.accion === 'pendiente_recepcion') { 
+        if (c.idAlbaranAsociado === id && c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0) { 
             c.idAlbaranAsociado = nuevoId; materialMovido++; c.observaciones = 'Re-solicitado (Backorder)';
         }
     });
     subconductos.forEach(s => {
-        if (s.idAlbaranAsociado === id && s.accion === 'pendiente_recepcion') { 
+        if (s.idAlbaranAsociado === id && s.accion === 'pendiente_recepcion' && (parseFloat(s.metros) || 0) > 0) { 
             s.idAlbaranAsociado = nuevoId; materialMovido++; s.observaciones = 'Re-solicitado (Backorder)';
         }
     });
     materialesGenerales.forEach(m => {
-        if (m.idAlbaranAsociado === id && m.accion === 'pendiente_recepcion') { 
+        if (m.idAlbaranAsociado === id && m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0) { 
             m.idAlbaranAsociado = nuevoId; materialMovido++; m.observaciones = 'Re-solicitado (Backorder)';
         }
     });
@@ -1844,7 +1844,12 @@ function resolicitarFaltante(id) {
 
     albaranes.push({
         id: nuevoId, 
-        empresa: albOriginal.empresa, 
+        empresa: albOriginal.empresa,
+        idEmpresa: albOriginal.idEmpresa || '',
+        contrata: albOriginal.contrata || 'REDES CARRERAS S.L.',
+        crLateral: albOriginal.crLateral || '',
+        poblacion: albOriginal.poblacion || '',
+        nAlbaran: albOriginal.nAlbaran || '',
         idObra: albOriginal.idObra, 
         fecha: new Date().toISOString().split('T')[0], 
         cuentaCargo: albOriginal.cuentaCargo, 
@@ -1859,7 +1864,11 @@ function resolicitarFaltante(id) {
 
     guardarTodosLosDatos(); 
     actualizarUI();
-    mostrarToast(`✅ Re-solicitud creada con ${materialMovido} artículo(s). Albarán enviado a Pendientes.`);
+    mostrarToast(`✅ Re-solicitud creada con ${materialMovido} artículo(s) en Pendientes.`);
+
+    if (materialMovido > 0) {
+        await reGenerarExcelAlbaran(nuevoId);
+    }
 }
 
 function eliminarAlbaran(id) {
