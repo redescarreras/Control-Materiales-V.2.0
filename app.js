@@ -655,8 +655,9 @@ async function generarExcelYRegistrar(e) {
         sheet.mergeCells(`A${extraRow}:B${extraRow}`); sheet.getCell(`A${extraRow}`).border = borderOuter; sheet.getCell(`C${extraRow}`).border = borderOuter; sheet.getCell(`D${extraRow}`).border = borderOuter;
         sheet.getCell(`E${extraRow}`).value = '.'; sheet.getCell(`E${extraRow}`).alignment = alignCenter; sheet.getCell(`E${extraRow}`).border = borderAll;
 
+        const nombreArchivoDescarga = construirNombreArchivoAlbaran(idObra, crLateral, false);
         const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        saveAs(blob, `ALBARAN_SALIDAS_${empresa}_${idObra}.xlsx`);
+        saveAs(blob, nombreArchivoDescarga);
 
         const albaranId = `ALB-${Date.now().toString().slice(-6)}`;
         lineasFirebase.forEach((lin, idx) => {
@@ -666,7 +667,7 @@ async function generarExcelYRegistrar(e) {
             } else { materialesGenerales.push({ id: matId, empresa: empresa, tipoMaterial: 'general', idObra: idObra, descripcion: lin.descripcion, cantidad: lin.cantidad, accion: 'pendiente_recepcion', fecha: rawFecha, observaciones: `Creado automático. Alb: ${albaranId}`, idAlbaranAsociado: albaranId }); }
         });
 
-        const archivoInfo = { nombre: `ALBARAN_SALIDAS_${empresa}_${idObra}.xlsx`, tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', tamaño: buffer.byteLength, tablaHtml: tablaHtmlStr, base64: null };
+        const archivoInfo = { nombre: nombreArchivoDescarga, tipo: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', tamaño: buffer.byteLength, tablaHtml: tablaHtmlStr, base64: null };
         albaranes.push({ id: albaranId, empresa: empresa, idEmpresa: idEmpresa, contrata: contrata, crLateral: crLateral, poblacion: poblacion, nAlbaran: nAlbaran, idObra: idObra, fecha: rawFecha, cuentaCargo: cuentaCargo, tipoInstalacion: tipoInstalacion, jefeObra: encargado, observaciones: observaciones || 'Generado desde App', estado: 'pendiente', materialFaltante: null, archivo: archivoInfo, isBackorder: false });
 
         guardarTodosLosDatos(); cerrarTodosLosModales(); 
@@ -675,6 +676,36 @@ async function generarExcelYRegistrar(e) {
 }
 window.generarExcelYRegistrar = generarExcelYRegistrar;
 
+// Construye el nombre exacto: ALBARAN JH2803020-MAD10045-CR000643-04(_Repetido).xlsx
+function construirNombreArchivoAlbaran(idObraRaw, crRaw, esResolicitud = false) {
+    const rawObra = String(idObraRaw || '').trim();
+    const tieneRepetidoEnObra = /_REPETIDO$/i.test(rawObra);
+    const esRep = Boolean(esResolicitud || tieneRepetidoEnObra);
+
+    // Quitamos el prefijo entre paréntesis ej: (147º) y el sufijo _REPETIDO para limpiar el ID de Obra
+    const obraLimpia = rawObra
+        .replace(/^\([^)]+\)\s*/, '')
+        .replace(/_REPETIDO$/i, '')
+        .trim()
+        .toUpperCase();
+
+    // Limpiamos el CR y Lateral por si traía el ID de obra delante
+    let crLimpio = String(crRaw || '').trim().toUpperCase();
+    if (obraLimpia && crLimpio.startsWith(obraLimpia)) {
+        crLimpio = crLimpio.slice(obraLimpia.length).replace(/^[-_\s/]+/, '');
+    }
+
+    let nombreBase = `ALBARAN ${obraLimpia}`;
+    if (crLimpio) {
+        nombreBase += `-${crLimpio}`;
+    }
+    if (esRep) {
+        nombreBase += `_Repetido`;
+    }
+
+    // Reemplazamos caracteres prohibidos por Windows en nombres de archivo (/ \ : * ? " < > |)
+    return nombreBase.replace(/[\\/:*?"<>|]/g, '-') + '.xlsx';
+}
 
 async function reGenerarExcelAlbaran(id) {
     const alb = albaranes.find(a => a.id === id);
@@ -879,7 +910,9 @@ async function reGenerarExcelAlbaran(id) {
         sheet.mergeCells(`A${extraRow}:B${extraRow}`); sheet.getCell(`A${extraRow}`).border = borderOuter; sheet.getCell(`C${extraRow}`).border = borderOuter; sheet.getCell(`D${extraRow}`).border = borderOuter;
         sheet.getCell(`E${extraRow}`).value = '.'; sheet.getCell(`E${extraRow}`).alignment = alignCenter; sheet.getCell(`E${extraRow}`).border = borderAll;
 
-        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, `ALBARAN_SALIDAS_${alb.empresa}_${alb.idObra}_V16.xlsx`);
+        const esResolicitud = Boolean(alb.isBackorder || String(alb.id || '').endsWith('-RE') || /_REPETIDO$/i.test(String(alb.idObra || '')));
+        const nombreArchivoReDescarga = construirNombreArchivoAlbaran(alb.idObra, crLimpio, esResolicitud);
+        const buffer = await workbook.xlsx.writeBuffer(); const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); saveAs(blob, nombreArchivoReDescarga);
         mostrarToast('✅ Excel V16 re-descargado exitosamente');
     } catch(e) { console.error(e); mostrarToast('❌ Error re-generando Excel.'); }
 }
