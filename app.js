@@ -1338,6 +1338,29 @@ function mostrarAlbaranes() {
     }).join('');
 }
 
+function toggleInputCantidadFaltante(checkbox, idItem) {
+    const wrap = document.getElementById(`wrap-faltante-${idItem}`);
+    if (wrap) wrap.style.display = checkbox.checked ? 'flex' : 'none';
+}
+window.toggleInputCantidadFaltante = toggleInputCantidadFaltante;
+
+function renderItemRecepcionFaltante(idItem, icono, total, unidad, nombre) {
+    const sufijo = unidad ? unidad : '';
+    return `
+    <div class="item-recepcion-row" style="background:var(--bg-card); padding:8px 10px; border-radius:8px; border:1px solid #E5E5EA; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <label class="checkbox-label" style="margin:0; flex:1; min-width:180px;">
+            <input type="checkbox" class="check-faltante" value="${idItem}" data-total="${total}" data-nombre="${String(nombre).replace(/"/g, '&quot;')}" data-icono="${icono}" data-unidad="${sufijo}" onchange="toggleInputCantidadFaltante(this, '${idItem}')">
+            <span class="checkbox-custom"></span> 
+            <span class="texto-item-recepcion" style="font-size:13px;">${icono} ${total}${sufijo} - ${nombre}</span>
+        </label>
+        <div id="wrap-faltante-${idItem}" style="display:none; align-items:center; gap:6px; background:rgba(255,59,48,0.06); padding:4px 8px; border-radius:6px; border:1px solid rgba(255,59,48,0.25);">
+            <span style="font-size:11px; color:var(--system-red); font-weight:600; white-space:nowrap;">Faltan (opc.):</span>
+            <input type="number" id="qty-faltante-${idItem}" min="1" max="${total}" step="1" placeholder="${total}" oninput="this.value = this.value.replace(/[^0-9]/g, ''); if(parseInt(this.value) > ${total}) this.value = ${total};" style="width:58px; padding:3px 6px; border:1px solid #ccc; border-radius:4px; text-align:center; font-size:12px; font-weight:bold;">
+            <span style="font-size:11px; color:var(--text-secondary); white-space:nowrap;">/ ${total}${sufijo}</span>
+        </div>
+    </div>`;
+}
+
 function abrirModalRecepcion(id) {
     albaranSeleccionado = albaranes.find(a => a.id === id);
     document.getElementById('modalRecepcion').classList.add('active');
@@ -1355,30 +1378,9 @@ function abrirModalRecepcion(id) {
     if (esperadosCables.length === 0 && esperadosSub.length === 0 && esperadosMat.length === 0) {
         html = '<p style="font-size:13px; color:var(--text-secondary);">No hay materiales en camino asociados a este albarán.</p>';
     } else {
-        esperadosCables.forEach(c => {
-            html += `
-            <label class="checkbox-label" style="background:var(--bg-card); padding:8px; border-radius:8px; border:1px solid #E5E5EA;">
-                <input type="checkbox" class="check-faltante" value="${c.id}">
-                <span class="checkbox-custom"></span> 
-                <span style="font-size:13px;">🔌 ${c.metros}m - ${c.tipoCable}</span>
-            </label>`;
-        });
-        esperadosSub.forEach(s => {
-            html += `
-            <label class="checkbox-label" style="background:var(--bg-card); padding:8px; border-radius:8px; border:1px solid #E5E5EA;">
-                <input type="checkbox" class="check-faltante" value="${s.id}">
-                <span class="checkbox-custom"></span> 
-                <span style="font-size:13px;">🛡️ ${s.metros}m - ${s.tipoSubconducto}</span>
-            </label>`;
-        });
-        esperadosMat.forEach(m => {
-            html += `
-            <label class="checkbox-label" style="background:var(--bg-card); padding:8px; border-radius:8px; border:1px solid #E5E5EA;">
-                <input type="checkbox" class="check-faltante" value="${m.id}">
-                <span class="checkbox-custom"></span> 
-                <span style="font-size:13px;">🛒 ${m.cantidad} - ${m.descripcion}</span>
-            </label>`;
-        });
+        esperadosCables.forEach(c => { html += renderItemRecepcionFaltante(c.id, '🔌', c.metros, 'm', c.tipoCable); });
+        esperadosSub.forEach(s => { html += renderItemRecepcionFaltante(s.id, '🛡️', s.metros, 'm', s.tipoSubconducto); });
+        esperadosMat.forEach(m => { html += renderItemRecepcionFaltante(m.id, '🛒', m.cantidad, '', m.descripcion); });
     }
     listaItems.innerHTML = html;
     toggleDetalleFaltante();
@@ -1398,10 +1400,9 @@ function confirmarRecepcion() {
     
     const checkboxesTotales = document.querySelectorAll('.check-faltante');
     const checkboxesFaltantes = document.querySelectorAll('.check-faltante:checked');
-    const idsFaltantes = Array.from(checkboxesFaltantes).map(cb => cb.value);
 
     if(estado === 'incompleto') {
-        if(checkboxesTotales.length > 0 && idsFaltantes.length === 0) {
+        if(checkboxesTotales.length > 0 && checkboxesFaltantes.length === 0) {
             return mostrarToast('❌ Por favor, marca en las casillas exactamente qué material no ha llegado.');
         }
         if(checkboxesTotales.length === 0 && !notaAdicional.trim()) {
@@ -1409,17 +1410,39 @@ function confirmarRecepcion() {
         }
     }
 
+    // Mapa con los ítems marcados como faltantes y cuántas unidades faltan exactamente
+    const mapaFaltantes = new Map();
+    let descripciones = [];
+
+    if (estado === 'incompleto') {
+        for (const cb of checkboxesFaltantes) {
+            const idItem = cb.value;
+            const totalPedido = parseFloat(cb.dataset.total) || 0;
+            const icono = cb.dataset.icono || '🛒';
+            const unidad = cb.dataset.unidad || '';
+            const nombre = cb.dataset.nombre || '';
+            const inputQty = document.getElementById(`qty-faltante-${idItem}`);
+            const valorEscrito = inputQty && inputQty.value.trim() !== '' ? parseFloat(inputQty.value) : totalPedido;
+
+            if (isNaN(valorEscrito) || valorEscrito <= 0 || valorEscrito > totalPedido) {
+                return mostrarToast(`❌ La cantidad faltante de "${nombre}" debe estar entre 1 y ${totalPedido}.`);
+            }
+
+            const cantFaltante = valorEscrito;
+            const cantRecibida = totalPedido - cantFaltante;
+            mapaFaltantes.set(idItem, { totalPedido, cantFaltante, cantRecibida });
+
+            if (cantRecibida > 0) {
+                descripciones.push(`${icono} Faltan ${cantFaltante}${unidad} de ${totalPedido}${unidad} (recibidos ${cantRecibida}${unidad}) - ${nombre}`);
+            } else {
+                descripciones.push(`${icono} ${totalPedido}${unidad} - ${nombre}`);
+            }
+        }
+    }
+
     let textoFaltante = '';
     if (estado === 'incompleto') {
-        let descripciones = [];
-        checkboxesFaltantes.forEach(cb => {
-            const textSpan = cb.nextElementSibling.nextElementSibling;
-            if(textSpan) descripciones.push(textSpan.innerText);
-        });
-        
-        if (descripciones.length > 0) {
-            textoFaltante = descripciones.join(' | '); 
-        }
+        if (descripciones.length > 0) textoFaltante = descripciones.join(' | ');
         if (notaAdicional.trim() !== '') {
             textoFaltante += (textoFaltante ? " | Nota: " : "Nota: ") + notaAdicional;
         }
@@ -1430,28 +1453,90 @@ function confirmarRecepcion() {
     
     const hoy = new Date().toISOString().split('T')[0];
     let itemsIngresados = 0;
-    
+
+    // Procesar CABLES
+    const nuevosCablesParciales = [];
     cables.forEach(c => {
         if (c.idAlbaranAsociado === albaranSeleccionado.id && c.accion === 'pendiente_recepcion') {
-            if (!idsFaltantes.includes(c.id)) { c.accion = 'entrada'; c.fecha = hoy; c.observaciones = `Recibido con Albarán: ${albaranSeleccionado.id}`; itemsIngresados++; }
+            if (!mapaFaltantes.has(c.id)) {
+                c.accion = 'entrada'; c.fecha = hoy; c.observaciones = `Recibido con Albarán: ${albaranSeleccionado.id}`; itemsIngresados++;
+            } else {
+                const info = mapaFaltantes.get(c.id);
+                if (info.cantRecibida > 0) {
+                    // Parte entregada entra al stock disponible
+                    nuevosCablesParciales.push({
+                        ...c,
+                        id: `${c.id}-REC`,
+                        metros: info.cantRecibida,
+                        accion: 'entrada',
+                        fecha: hoy,
+                        observaciones: `Entrega parcial (${info.cantRecibida}m de ${info.totalPedido}m) Alb: ${albaranSeleccionado.id}`
+                    });
+                    // Parte que falta se queda en pendiente_recepcion con la cantidad restante
+                    c.metros = info.cantFaltante;
+                    c.observaciones = `Faltante parcial (${info.cantFaltante}m de ${info.totalPedido}m) Alb: ${albaranSeleccionado.id}`;
+                    itemsIngresados++;
+                }
+            }
         }
     });
+    if (nuevosCablesParciales.length > 0) cables.push(...nuevosCablesParciales);
 
+    // Procesar SUBCONDUCTOS
+    const nuevosSubParciales = [];
     subconductos.forEach(s => {
         if (s.idAlbaranAsociado === albaranSeleccionado.id && s.accion === 'pendiente_recepcion') {
-            if (!idsFaltantes.includes(s.id)) { s.accion = 'entrada'; s.fecha = hoy; s.observaciones = `Recibido con Albarán: ${albaranSeleccionado.id}`; itemsIngresados++; }
+            if (!mapaFaltantes.has(s.id)) {
+                s.accion = 'entrada'; s.fecha = hoy; s.observaciones = `Recibido con Albarán: ${albaranSeleccionado.id}`; itemsIngresados++;
+            } else {
+                const info = mapaFaltantes.get(s.id);
+                if (info.cantRecibida > 0) {
+                    nuevosSubParciales.push({
+                        ...s,
+                        id: `${s.id}-REC`,
+                        metros: info.cantRecibida,
+                        accion: 'entrada',
+                        fecha: hoy,
+                        observaciones: `Entrega parcial (${info.cantRecibida}m de ${info.totalPedido}m) Alb: ${albaranSeleccionado.id}`
+                    });
+                    s.metros = info.cantFaltante;
+                    s.observaciones = `Faltante parcial (${info.cantFaltante}m de ${info.totalPedido}m) Alb: ${albaranSeleccionado.id}`;
+                    itemsIngresados++;
+                }
+            }
         }
     });
+    if (nuevosSubParciales.length > 0) subconductos.push(...nuevosSubParciales);
 
+    // Procesar MATERIALES GENERALES (ej. Cajas FOSC)
+    const nuevosMatParciales = [];
     materialesGenerales.forEach(m => {
         if (m.idAlbaranAsociado === albaranSeleccionado.id && m.accion === 'pendiente_recepcion') {
-            if (!idsFaltantes.includes(m.id)) { m.accion = 'entrada'; m.fecha = hoy; m.observaciones = `Recibido con Albarán: ${albaranSeleccionado.id}`; itemsIngresados++; }
+            if (!mapaFaltantes.has(m.id)) {
+                m.accion = 'entrada'; m.fecha = hoy; m.observaciones = `Recibido con Albarán: ${albaranSeleccionado.id}`; itemsIngresados++;
+            } else {
+                const info = mapaFaltantes.get(m.id);
+                if (info.cantRecibida > 0) {
+                    nuevosMatParciales.push({
+                        ...m,
+                        id: `${m.id}-REC`,
+                        cantidad: info.cantRecibida,
+                        accion: 'entrada',
+                        fecha: hoy,
+                        observaciones: `Entrega parcial (${info.cantRecibida} de ${info.totalPedido}) Alb: ${albaranSeleccionado.id}`
+                    });
+                    m.cantidad = info.cantFaltante;
+                    m.observaciones = `Faltante parcial (${info.cantFaltante} de ${info.totalPedido}) Alb: ${albaranSeleccionado.id}`;
+                    itemsIngresados++;
+                }
+            }
         }
     });
+    if (nuevosMatParciales.length > 0) materialesGenerales.push(...nuevosMatParciales);
 
     guardarTodosLosDatos(); cerrarTodosLosModales(); 
     mostrarToast('✅ Recepción completada');
-    if (itemsIngresados > 0) setTimeout(() => mostrarToast(`📦 ${itemsIngresados} artículos han entrado al stock disponible`), 1000);
+    if (itemsIngresados > 0) setTimeout(() => mostrarToast(`📦 ${itemsIngresados} artículo(s) ingresados al stock disponible`), 1000);
 }
 
 function resolicitarFaltante(id) {
