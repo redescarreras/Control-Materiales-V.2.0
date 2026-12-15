@@ -1582,6 +1582,62 @@ function guardarEdicionFaltantes(id) {
 }
 window.guardarEdicionFaltantes = guardarEdicionFaltantes;
 
+// Renderiza un bloque limpio y ordenado para las tarjetas de Re-solicitud (-RE / Backorder)
+function renderizarBloqueResolicitudOrdenado(alb) {
+    const id = alb.id;
+    const obsRaw = String(alb.observaciones || '');
+
+    // Detectar el ID del albarán original (ej: ALB-468868)
+    const matchOrigen = obsRaw.match(/Faltante de:\s*([^)]+)\)/i);
+    const idOrigen = matchOrigen ? matchOrigen[1].trim() : id.replace(/-RE$/i, '');
+
+    // Leer los materiales reales vinculados a esta re-solicitud (siempre exactos incluso si luego los editas)
+    const pendCables = cables.filter(c => c.idAlbaranAsociado === id && c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0);
+    const pendSubs = subconductos.filter(s => s.idAlbaranAsociado === id && s.accion === 'pendiente_recepcion' && (parseFloat(s.metros) || 0) > 0);
+    const pendMats = materialesGenerales.filter(m => m.idAlbaranAsociado === id && m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0);
+
+    const filas = [];
+    pendCables.forEach(c => filas.push({ icono: '🔌', cant: `${c.metros} m`, nombre: c.tipoCable }));
+    pendSubs.forEach(s => filas.push({ icono: '🛡️', cant: `${s.metros} m`, nombre: s.tipoSubconducto }));
+    pendMats.forEach(m => filas.push({ icono: '🛒', cant: `${m.cantidad} u`, nombre: m.descripcion }));
+
+    // Extraer solo notas reales escritas a mano (ignorando el volcado automático antiguo de "BACKORDER... Nota original: ...")
+    let notaLimpia = '';
+    if (obsRaw && !obsRaw.includes('BACKORDER (Faltante de:')) {
+        notaLimpia = obsRaw;
+    } else if (obsRaw.includes('Nota:')) {
+        const partesNota = obsRaw.split(' | ').filter(p => p.trim().toLowerCase().startsWith('nota:'));
+        notaLimpia = partesNota.map(p => p.replace(/^nota:\s*/i, '').trim()).join(' - ');
+    }
+
+    const itemsHtml = filas.map(f => `
+        <div style="background:#fff; border:1px solid rgba(255,149,0,0.22); border-left:3px solid var(--system-orange); border-radius:8px; padding:7px 10px; display:flex; flex-direction:column; gap:3px;">
+            <div>
+                <span style="display:inline-block; background:rgba(255,149,0,0.12); color:#D97706; font-weight:700; font-size:11px; padding:2px 8px; border-radius:6px;">
+                    ${f.icono} Re-solicitado: ${f.cant}
+                </span>
+            </div>
+            <div style="font-size:12px; color:var(--text-primary); font-weight:500; line-height:1.35; word-break:break-word;">
+                ${f.nombre}
+            </div>
+        </div>
+    `).join('');
+
+    return `
+    <div style="margin-top:12px; background:rgba(255,149,0,0.05); border:1px solid rgba(255,149,0,0.25); border-radius:10px; padding:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:${filas.length > 0 ? '8px' : '0'}; flex-wrap:wrap; gap:4px;">
+            <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.3px; color:#D97706;">
+                🔄 Material Re-solicitado (${filas.length})
+            </span>
+            <span style="font-size:11px; color:var(--text-secondary); font-weight:600;">
+                Origen: ${idOrigen}
+            </span>
+        </div>
+        ${filas.length > 0 ? `<div style="display:flex; flex-direction:column; gap:6px;">${itemsHtml}</div>` : ''}
+        ${notaLimpia ? `<div style="margin-top:8px; padding-top:6px; border-top:1px dashed rgba(255,149,0,0.3); font-size:11.5px; color:var(--text-secondary);"><b>📝 Nota:</b> ${notaLimpia}</div>` : ''}
+    </div>`;
+}
+
 function mostrarAlbaranes() {
     const tabActiva = document.querySelector('.tab-btn.active')?.dataset?.tab;
     const contenedor = document.getElementById(`lista-${tabActiva}`);
@@ -1602,11 +1658,12 @@ function mostrarAlbaranes() {
 
     contenedor.innerHTML = abs.map(a => {
         const esFaltante = a.materialFaltante && String(a.materialFaltante).trim() !== "";
+        const esResolicitud = Boolean(a.isBackorder || String(a.id || '').endsWith('-RE') || String(a.observaciones || '').includes('BACKORDER (Faltante de:'));
         const estadoClass = a.estado === 'pendiente' ? 'status-pendiente' : (esFaltante ? 'status-faltante' : 'status-recibido');
         const estadoText = a.estado === 'pendiente' ? 'Pendiente' : (esFaltante ? 'Faltante' : 'Recibido');
         
         let actions = `<div class="albaran-actions">`;
-        if ((a.archivo && (a.archivo.tablaHtml || a.archivo.base64)) || a.isBackorder || esFaltante) {
+        if ((a.archivo && (a.archivo.tablaHtml || a.archivo.base64)) || esResolicitud || esFaltante) {
             actions += `<button class="btn btn-info" onclick="verArchivoAlbaran('${a.id}')">📄 Ver Material</button>`;
         }
         
@@ -1623,23 +1680,34 @@ function mostrarAlbaranes() {
         const subAsociados = subconductos.filter(s => s.idAlbaranAsociado === a.id && s.accion === 'pendiente_recepcion' && (parseFloat(s.metros) || 0) > 0).length;
         const matAsociados = materialesGenerales.filter(m => m.idAlbaranAsociado === a.id && m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0).length;
         
-        let etiquetas = `<span class="badge-empresa">${a.empresa}</span>`;
-        if (a.isBackorder) etiquetas += `<b style="font-size:11px; background:rgba(255,149,0,0.1); color:var(--system-orange); padding: 2px 6px; border-radius: 6px; margin-left: 8px;">🔄 RE-SOLICITUD</b>`;
-        if (cablesAsociados > 0) etiquetas += `<b style="font-size:11px; background:rgba(0,122,255,0.1); color:var(--system-blue); padding: 2px 6px; border-radius: 6px; margin-left: 8px;">⏳ ${cablesAsociados} cables</b>`;
-        if (subAsociados > 0) etiquetas += `<b style="font-size:11px; background:rgba(255,149,0,0.1); color:var(--system-orange); padding: 2px 6px; border-radius: 6px; margin-left: 8px;">🛡️ ${subAsociados} subcond.</b>`;
-        if (matAsociados > 0) etiquetas += `<b style="font-size:11px; background:rgba(0,122,255,0.1); color:var(--system-blue); padding: 2px 6px; border-radius: 6px; margin-left: 8px;">🛒 ${matAsociados} acc.</b>`;
+        const badgeStyle = `display:inline-block; white-space:nowrap; font-size:11px; padding:2px 7px; border-radius:6px;`;
+        let etiquetas = `<span class="badge-empresa" style="white-space:nowrap;">${a.empresa}</span>`;
+        if (esResolicitud) etiquetas += `<b style="${badgeStyle} background:rgba(255,149,0,0.12); color:var(--system-orange);">🔄 RE-SOLICITUD</b>`;
+        if (cablesAsociados > 0) etiquetas += `<b style="${badgeStyle} background:rgba(0,122,255,0.1); color:var(--system-blue);">⏳ ${cablesAsociados} cables</b>`;
+        if (subAsociados > 0) etiquetas += `<b style="${badgeStyle} background:rgba(255,149,0,0.1); color:var(--system-orange);">🛡️ ${subAsociados} subcond.</b>`;
+        if (matAsociados > 0) etiquetas += `<b style="${badgeStyle} background:rgba(0,122,255,0.1); color:var(--system-blue);">🛒 ${matAsociados} acc.</b>`;
+
+        let bloqueDetalleHtml = '';
+        if (esFaltante) {
+            bloqueDetalleHtml = renderizarBloqueFaltantesOrdenado(a);
+        } else if (esResolicitud && a.estado === 'pendiente') {
+            bloqueDetalleHtml = renderizarBloqueResolicitudOrdenado(a);
+        } else if (a.observaciones && !String(a.observaciones).includes('BACKORDER (Faltante de:')) {
+            bloqueDetalleHtml = `<div class="info-row" style="margin-top:8px; font-size:12px; color:var(--text-secondary); background: var(--bg-system); padding: 6px 8px; border-radius: 6px;"><em>📝 Obs: ${a.observaciones}</em></div>`;
+        }
 
         return `
         <div class="albaran-card" id="card-${a.id}">
-            <div class="albaran-header">
-                <div><span class="albaran-id">${a.id}</span> ${etiquetas}</div>
-                <span class="status-badge ${estadoClass}">${estadoText}</span>
+            <div class="albaran-header" style="align-items:flex-start; gap:8px;">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                    <span class="albaran-id">${a.id}</span> ${etiquetas}
+                </div>
+                <span class="status-badge ${estadoClass}" style="flex-shrink:0;">${estadoText}</span>
             </div>
             <div class="albaran-info">
                 <div class="info-row"><span class="info-label">Obra:</span><span class="info-value">${a.idObra}</span></div>
                 <div class="info-row"><span class="info-label">Fecha:</span><span class="info-value">${new Date(a.fecha).toLocaleDateString()}</span></div>
-                ${esFaltante ? renderizarBloqueFaltantesOrdenado(a) : ''}
-                ${a.observaciones ? `<div class="info-row" style="margin-top:8px; font-size:12px; color:var(--text-secondary); background: var(--bg-system); padding: 6px; border-radius: 6px;"><em>📝 Obs: ${a.observaciones}</em></div>` : ''}
+                ${bloqueDetalleHtml}
             </div>
             ${actions}
         </div>`;
@@ -1890,7 +1958,8 @@ async function resolicitarFaltante(id) {
         cuentaCargo: albOriginal.cuentaCargo, 
         tipoInstalacion: albOriginal.tipoInstalacion,
         jefeObra: albOriginal.jefeObra,
-        observaciones: `⚠️ BACKORDER (Faltante de: ${albOriginal.id}). Nota original: ${textoFaltanteOriginal}`,
+        observaciones: extraerNotaLibreFaltante(textoFaltanteOriginal) || `Re-solicitud de faltantes (${albOriginal.id})`,
+        idAlbaranOrigen: albOriginal.id,
         estado: 'pendiente', 
         materialFaltante: null, 
         isBackorder: true, 
