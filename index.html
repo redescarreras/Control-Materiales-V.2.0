@@ -10,7 +10,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Materiales">
-    <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#F4F5F7" media="(prefers-color-scheme: light)">
     
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icons/icon-152x152.png">
@@ -28,13 +28,69 @@
     
     <link rel="stylesheet" href="styles.css">
     <style>
-        .catalogo-table-container { max-height: 450px; overflow-y: auto; border: 1px solid var(--bg-system); border-radius: var(--radius-md); background: #FFF; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
-        .catalogo-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .catalogo-table th { position: sticky; top: 0; background: #F2F2F7; color: var(--text-primary); font-weight: bold; padding: 12px; text-align: left; border-bottom: 2px solid #E5E5EA; z-index: 10; }
-        .catalogo-table td { padding: 10px 12px; border-bottom: 1px solid #F2F2F7; vertical-align: middle; }
-        .catalogo-table tr:hover { background-color: #FAFAFA; }
-        .catalogo-input { width: 80px; padding: 8px; border: 1px solid #D1D1D6; border-radius: 6px; text-align: center; font-size: 14px; font-weight: 600; color: var(--system-blue); }
-        .catalogo-input:focus { outline: none; border-color: var(--system-blue); box-shadow: 0 0 0 3px rgba(0,122,255,0.1); }
+        .catalogo-table-container {
+            max-height: 450px;
+            overflow-y: auto;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+            box-shadow: var(--shadow-xs);
+        }
+        .catalogo-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .catalogo-table th {
+            position: sticky;
+            top: 0;
+            background: var(--bg-system);
+            color: var(--text-primary);
+            font-weight: 700;
+            padding: 11px 12px;
+            text-align: left;
+            border-bottom: 1.5px solid var(--border-subtle);
+            z-index: 10;
+        }
+        .catalogo-table td {
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--bg-system);
+            vertical-align: middle;
+        }
+        .catalogo-table tr:hover {
+            background-color: var(--primary-050);
+        }
+        .catalogo-input {
+            width: 82px;
+            padding: 7px 8px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            text-align: center;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--system-blue);
+            background: var(--bg-card);
+            transition: all 0.15s ease;
+        }
+        .catalogo-input:focus {
+            outline: none;
+            border-color: var(--system-blue);
+            box-shadow: 0 0 0 3px var(--system-blue-bg);
+        }
+        .gen-form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+            background: var(--bg-system);
+            padding: 16px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-subtle);
+        }
+        .gen-form-grid input,
+        .gen-form-grid select {
+            background: var(--bg-card);
+        }
     </style>
 </head>
 <body>
@@ -43,12 +99,17 @@
             <div class="logo-container">
                 <img src="logo-redes_Transparente-216x216.png" alt="Redes Carreras S.L." class="logo">
                 <div class="company-info">
-                    <h1 style="display:flex; align-items:center; gap:8px;">Materiales <span id="estado-nube" style="font-size:12px; color:var(--system-green); background:rgba(52,199,89,0.1); padding:2px 8px; border-radius:10px;">☁️ <span class="hide-mobile">Conectado</span></span></h1>
+                    <h1 style="display:flex; align-items:center; gap:8px;">
+                        Materiales
+                        <span id="estado-nube" style="font-size:11.5px; color:var(--system-green); background:var(--system-green-bg); padding:3px 9px; border-radius:var(--radius-pill); border:1px solid rgba(22,163,74,0.2);">
+                            ☁️ <span class="hide-mobile">Conectado</span>
+                        </span>
+                    </h1>
                     <p class="subtitle">Redes Carreras S.L.</p>
                 </div>
             </div>
             <div class="header-actions">
-                <select id="globalEmpresaFilter" class="global-empresa-select" onchange="cambiarEmpresaActiva()" style="margin-right: 8px;">
+                <select id="globalEmpresaFilter" class="global-empresa-select" onchange="cambiarEmpresaActiva()" style="margin-right: 4px;">
                     <option value="Todas">🏢 Todas las Empresas</option>
                     <option value="Elecnor">Elecnor</option>
                     <option value="Circet">Circet</option>
@@ -60,7 +121,7 @@
                 <button id="btnImportar" class="btn btn-icon btn-glass" title="Importar Backup" onclick="abrirImportar()">📥</button>
                 <button id="btnInstalarApp" class="btn btn-secondary" style="display: none; background-color: var(--text-primary); color: white;">📲 <span class="hide-mobile">Instalar</span></button>
                 <button id="btnNuevoAlbaran" class="btn btn-primary" onclick="abrirModalNuevoAlbaranGenerador()">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                     <span class="hide-mobile">Nuevo Albarán</span>
                 </button>
             </div>
@@ -83,50 +144,153 @@
             </div>
 
             <div id="tab-content">
-                <div id="tab-pendientes" class="tab-content active"><div class="tab-header"><h2>Pendientes de Recibir</h2><p class="tab-description" id="desc-pendientes">Albaranes esperando confirmación.</p></div><div id="lista-pendientes" class="albaranes-grid"></div></div>
-                <div id="tab-recibidos" class="tab-content"><div class="tab-header"><h2>Albaranes Recibidos</h2><p class="tab-description" id="desc-recibidos">Historial de entregas.</p></div><div id="lista-recibidos" class="albaranes-grid"></div></div>
-                <div id="tab-faltantes" class="tab-content"><div class="tab-header"><h2>Material Faltante</h2><p class="tab-description" id="desc-faltantes">Incidencias registradas.</p></div><div id="lista-faltantes" class="albaranes-grid"></div></div>
+                <div id="tab-pendientes" class="tab-content active">
+                    <div class="tab-header">
+                        <h2>Pendientes de Recibir</h2>
+                        <p class="tab-description" id="desc-pendientes">Albaranes esperando confirmación.</p>
+                    </div>
+                    <div id="lista-pendientes" class="albaranes-grid"></div>
+                </div>
+
+                <div id="tab-recibidos" class="tab-content">
+                    <div class="tab-header">
+                        <h2>Albaranes Recibidos</h2>
+                        <p class="tab-description" id="desc-recibidos">Historial de entregas.</p>
+                    </div>
+                    <div id="lista-recibidos" class="albaranes-grid"></div>
+                </div>
+
+                <div id="tab-faltantes" class="tab-content">
+                    <div class="tab-header">
+                        <h2>Material Faltante</h2>
+                        <p class="tab-description" id="desc-faltantes">Incidencias registradas.</p>
+                    </div>
+                    <div id="lista-faltantes" class="albaranes-grid"></div>
+                </div>
                 
                 <div id="tab-materiales" class="tab-content">
                     <div class="tab-header">
-                        <h2>Control de Materiales</h2><p class="tab-description" id="desc-materiales" style="margin-bottom:12px;">Stock extraído de los excels.</p>
-                        <div class="tab-actions"><button class="btn btn-success" onclick="abrirModalEntradaMaterial()">+ Entrada (Manual)</button><button class="btn btn-warning" onclick="abrirModalSalidaMaterial()">+ Instalado (Salida)</button></div>
-                    </div><div id="lista-materiales" class="albaranes-grid"></div>
+                        <h2>Control de Materiales</h2>
+                        <p class="tab-description" id="desc-materiales">Stock extraído de los excels.</p>
+                        <div class="tab-actions">
+                            <button class="btn btn-success" onclick="abrirModalEntradaMaterial()">+ Entrada (Manual)</button>
+                            <button class="btn btn-warning" onclick="abrirModalSalidaMaterial()">+ Instalado (Salida)</button>
+                        </div>
+                    </div>
+                    <div id="lista-materiales" class="albaranes-grid"></div>
                 </div>
 
                 <div id="tab-cables" class="tab-content">
-                    <div class="tab-header"><h2>Control de Cable</h2><div class="tab-actions"><button id="btnEntradaCable" class="btn btn-success">+ Entrada (Manual)</button><button id="btnNuevoCableInstalacion" class="btn btn-warning">+ Instalado (Salida)</button><button id="btnMermaCable" class="btn btn-secondary" style="background: #8E8E93; color: white;">🗑️ Merma / Retal</button></div></div>
+                    <div class="tab-header">
+                        <h2>Control de Cable</h2>
+                        <p class="tab-description">Seguimiento de metros en camino, recibidos, instalados y disponibles.</p>
+                        <div class="tab-actions">
+                            <button id="btnEntradaCable" class="btn btn-success">+ Entrada (Manual)</button>
+                            <button id="btnNuevoCableInstalacion" class="btn btn-warning">+ Instalado (Salida)</button>
+                            <button id="btnMermaCable" class="btn btn-secondary">🗑️ Merma / Retal</button>
+                        </div>
+                    </div>
                     <div class="stock-grid">
-                        <div class="stock-card" style="border: 1px solid var(--system-blue); background: #F0F8FF;"><div class="stock-icon" style="background: rgba(0, 122, 255, 0.1);">⏳</div><div class="stock-info"><span class="stock-label" style="color: var(--system-blue);">Pend. Recibir</span><span class="stock-number" id="cable-pendiente-recibir" style="color: var(--system-blue);">0</span></div></div>
-                        <div class="stock-card"><div class="stock-icon">📥</div><div class="stock-info"><span class="stock-label">Recibidos</span><span class="stock-number" id="cable-recibido">0</span></div></div>
-                        <div class="stock-card"><div class="stock-icon" style="color: var(--system-red); background: rgba(255, 59, 48, 0.1);">🔧</div><div class="stock-info"><span class="stock-label">Instalados</span><span class="stock-number" id="cable-instalado" style="color: var(--system-red);">0</span></div></div>
-                        <div class="stock-card stock-card-highlight"><div class="stock-icon">✅</div><div class="stock-info"><span class="stock-label">Disponibles</span><span class="stock-number" id="cable-disponible">0</span></div></div>
-                    </div><div id="lista-cables" class="albaranes-grid"></div>
+                        <div class="stock-card" style="border-color: rgba(37,99,235,0.28); background: #F8FAFF;">
+                            <div class="stock-icon" style="background: var(--system-blue-bg); color: var(--system-blue);">⏳</div>
+                            <div class="stock-info">
+                                <span class="stock-label" style="color: var(--system-blue);">Pend. Recibir</span>
+                                <span class="stock-number" id="cable-pendiente-recibir" style="color: var(--system-blue);">0</span>
+                            </div>
+                        </div>
+                        <div class="stock-card">
+                            <div class="stock-icon">📥</div>
+                            <div class="stock-info">
+                                <span class="stock-label">Recibidos</span>
+                                <span class="stock-number" id="cable-recibido">0</span>
+                            </div>
+                        </div>
+                        <div class="stock-card">
+                            <div class="stock-icon" style="color: var(--system-red); background: var(--system-red-bg);">🔧</div>
+                            <div class="stock-info">
+                                <span class="stock-label">Instalados</span>
+                                <span class="stock-number" id="cable-instalado" style="color: var(--system-red);">0</span>
+                            </div>
+                        </div>
+                        <div class="stock-card stock-card-highlight">
+                            <div class="stock-icon">✅</div>
+                            <div class="stock-info">
+                                <span class="stock-label">Disponibles</span>
+                                <span class="stock-number" id="cable-disponible">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="lista-cables" class="albaranes-grid"></div>
                 </div>
 
                 <div id="tab-subconductos" class="tab-content">
-                    <div class="tab-header"><h2>Control de Subconducto</h2><div class="tab-actions"><button id="btnEntradaSubconducto" class="btn btn-success">+ Entrada (Recibido)</button><button id="btnNuevoSubconductoInstalacion" class="btn btn-warning">+ Instalado (Salida)</button></div></div>
+                    <div class="tab-header">
+                        <h2>Control de Subconducto</h2>
+                        <p class="tab-description">Control de metros, solicitudes pendientes y disponibilidad.</p>
+                        <div class="tab-actions">
+                            <button id="btnEntradaSubconducto" class="btn btn-success">+ Entrada (Recibido)</button>
+                            <button id="btnNuevoSubconductoInstalacion" class="btn btn-warning">+ Instalado (Salida)</button>
+                        </div>
+                    </div>
                     <div class="stock-grid">
-                        <div class="stock-card"><div class="stock-icon">📥</div><div class="stock-info"><span class="stock-label">Recibidos</span><span class="stock-number" id="subconducto-recibido">0</span></div></div>
-                        <div class="stock-card"><div class="stock-icon" style="color: var(--system-red); background: rgba(255, 59, 48, 0.1);">🔧</div><div class="stock-info"><span class="stock-label">Instalados</span><span class="stock-number" id="subconducto-instalado" style="color: var(--system-red);">0</span></div></div>
-                        <div class="stock-card" style="border: 1px solid var(--system-orange); background: #FFF9F2;"><div class="stock-icon" style="background: rgba(255, 149, 0, 0.1);">⏳</div><div class="stock-info"><span class="stock-label" style="color: var(--system-orange);">Pend. Solicitar</span><span class="stock-number" id="subconducto-pendiente-solicitar" style="color: var(--system-orange);">0</span></div></div>
-                        <div class="stock-card stock-card-highlight"><div class="stock-icon">✅</div><div class="stock-info"><span class="stock-label">Disponibles</span><span class="stock-number" id="subconducto-disponible">0</span></div></div>
-                    </div><div id="lista-subconductos" class="albaranes-grid"></div>
+                        <div class="stock-card">
+                            <div class="stock-icon">📥</div>
+                            <div class="stock-info">
+                                <span class="stock-label">Recibidos</span>
+                                <span class="stock-number" id="subconducto-recibido">0</span>
+                            </div>
+                        </div>
+                        <div class="stock-card">
+                            <div class="stock-icon" style="color: var(--system-red); background: var(--system-red-bg);">🔧</div>
+                            <div class="stock-info">
+                                <span class="stock-label">Instalados</span>
+                                <span class="stock-number" id="subconducto-instalado" style="color: var(--system-red);">0</span>
+                            </div>
+                        </div>
+                        <div class="stock-card" style="border-color: rgba(234,88,12,0.28); background: #FFFBF5;">
+                            <div class="stock-icon" style="background: var(--system-orange-bg); color: var(--system-orange);">⏳</div>
+                            <div class="stock-info">
+                                <span class="stock-label" style="color: var(--system-orange);">Pend. Solicitar</span>
+                                <span class="stock-number" id="subconducto-pendiente-solicitar" style="color: var(--system-orange);">0</span>
+                            </div>
+                        </div>
+                        <div class="stock-card stock-card-highlight">
+                            <div class="stock-icon">✅</div>
+                            <div class="stock-info">
+                                <span class="stock-label">Disponibles</span>
+                                <span class="stock-number" id="subconducto-disponible">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="lista-subconductos" class="albaranes-grid"></div>
                 </div>
 
-                <div id="tab-devoluciones" class="tab-content"><div class="tab-header"><h2>Control de Devoluciones</h2><div class="tab-actions"><button id="btnNuevaDevolucion" class="btn btn-primary">+ Nueva Devolución</button></div></div><div id="lista-devoluciones" class="albaranes-grid"></div></div>
+                <div id="tab-devoluciones" class="tab-content">
+                    <div class="tab-header">
+                        <h2>Control de Devoluciones</h2>
+                        <p class="tab-description">Registro de bobinas y material devuelto.</p>
+                        <div class="tab-actions">
+                            <button id="btnNuevaDevolucion" class="btn btn-primary">+ Nueva Devolución</button>
+                        </div>
+                    </div>
+                    <div id="lista-devoluciones" class="albaranes-grid"></div>
+                </div>
+
                 <div id="tab-reportes" class="tab-content">
-                    <div class="tab-header"><h2>Reportes y Exportación</h2></div>
+                    <div class="tab-header">
+                        <h2>Reportes y Exportación</h2>
+                        <p class="tab-description">Genera informes en PDF filtrados por la empresa activa.</p>
+                    </div>
                     <div class="reportes-grid">
                         <div class="reporte-card"><div class="reporte-icon">📋</div><h3>Pendientes</h3><button class="btn btn-primary w-100" onclick="abrirModalReportes('pendientes')">Generar PDF</button></div>
                         <div class="reporte-card"><div class="reporte-icon">✅</div><h3>Recibidos</h3><button class="btn btn-primary w-100" onclick="abrirModalReportes('recibidos')">Generar PDF</button></div>
                         <div class="reporte-card"><div class="reporte-icon">⚠️</div><h3>Faltantes</h3><button class="btn btn-primary w-100" onclick="abrirModalReportes('faltantes')">Generar PDF</button></div>
                         <div class="reporte-card"><div class="reporte-icon">📊</div><h3>Completo</h3><button class="btn btn-primary w-100" onclick="abrirModalReportes('completo')">Generar PDF</button></div>
                         <div class="reporte-card"><div class="reporte-icon">🔌</div><h3>Cables</h3><button class="btn btn-primary w-100" onclick="abrirModalReportes('cables')">Generar PDF</button></div>
-                        <div class="reporte-card" style="border: 2px solid var(--system-blue);"><div class="reporte-icon" style="color:var(--system-blue);">⏳</div><h3 style="color:var(--system-blue);">Cables en Camino</h3><button class="btn btn-info w-100" onclick="abrirModalReportes('cables_pendientes')">Generar PDF</button></div>
+                        <div class="reporte-card" style="border-color: rgba(37,99,235,0.4);"><div class="reporte-icon" style="color:var(--system-blue);">⏳</div><h3 style="color:var(--system-blue);">Cables en Camino</h3><button class="btn btn-info w-100" onclick="abrirModalReportes('cables_pendientes')">Generar PDF</button></div>
                         <div class="reporte-card"><div class="reporte-icon">🛡️</div><h3>Subconductos</h3><button class="btn btn-primary w-100" onclick="abrirModalReportes('subconductos')">Generar PDF</button></div>
                         <div class="reporte-card"><div class="reporte-icon">🛠️</div><h3>Materiales (Stock)</h3><button class="btn btn-primary w-100" onclick="abrirModalReportes('materiales')">Generar PDF</button></div>
-                        <div class="reporte-card" style="border: 2px solid var(--system-blue);"><div class="reporte-icon" style="color:var(--system-blue);">🛒</div><h3 style="color:var(--system-blue);">Mat. en Camino</h3><button class="btn btn-info w-100" onclick="abrirModalReportes('materiales_pendientes')">Generar PDF</button></div>
+                        <div class="reporte-card" style="border-color: rgba(37,99,235,0.4);"><div class="reporte-icon" style="color:var(--system-blue);">🛒</div><h3 style="color:var(--system-blue);">Mat. en Camino</h3><button class="btn btn-info w-100" onclick="abrirModalReportes('materiales_pendientes')">Generar PDF</button></div>
                         <div class="reporte-card"><div class="reporte-icon">↩️</div><h3>Devoluciones</h3><button class="btn btn-primary w-100" onclick="abrirModalReportes('devoluciones')">Generar PDF</button></div>
                     </div>
                 </div>
@@ -136,13 +300,13 @@
 
     <!-- NUEVO MODAL: GENERADOR DE ALBARÁN Y EXCEL EN REJILLA -->
     <div id="modalGenerarAlbaran" class="modal">
-        <div class="modal-content" style="max-width: 950px; width: 95%;">
+        <div class="modal-content" style="max-width: 980px; width: 96%;">
             <div class="modal-header">
                 <h2>Generar Albarán (Catálogo Completo)</h2>
                 <button class="modal-close" onclick="cerrarModal()">&times;</button>
             </div>
             <form id="formGenerarAlbaran" class="modal-body">
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px;">
+                <div class="gen-form-grid">
                     <div class="form-group" style="margin-bottom:0;">
                         <label>Empresa Proveedora *</label>
                         <select id="genEmpresa" name="empresa" required>
@@ -192,10 +356,10 @@
                     </div>
                 </div>
                 
-                <h3 style="font-size: 15px; color: var(--primary-600); margin-bottom: 8px;">📦 Catálogo de Material (Indica solo la cantidad en lo que necesites)</h3>
+                <h3 style="font-size: 14.5px; color: var(--primary-600); margin-bottom: 8px;">📦 Catálogo de Material (Indica solo la cantidad en lo que necesites)</h3>
                 
                 <div class="form-group" style="margin-bottom: 12px;">
-                    <input type="text" id="buscadorCatalogo" placeholder="🔍 Buscar material por código o palabra..." oninput="filtrarCatalogo()" style="width: 100%; padding: 10px; border: 1px solid #D1D1D6; border-radius: 8px; font-size: 14px; background: #FAFAFA;">
+                    <input type="text" id="buscadorCatalogo" placeholder="🔍 Buscar material por código o palabra..." oninput="filtrarCatalogo()">
                 </div>
                 
                 <div class="catalogo-table-container">
@@ -213,7 +377,10 @@
                     </table>
                 </div>
 
-                <div class="form-group" style="margin-top: 16px;"><label>Observaciones Internas (No salen en Excel)</label><textarea id="genObservaciones" name="observaciones" rows="2"></textarea></div>
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>Observaciones Internas (No salen en Excel)</label>
+                    <textarea id="genObservaciones" name="observaciones" rows="2"></textarea>
+                </div>
                 
                 <div class="form-actions">
                     <button type="button" class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>
@@ -225,7 +392,7 @@
 
     <!-- Modal Editar Albarán Manual -->
     <div id="modalEditarAlbaran" class="modal">
-        <div class="modal-content" style="max-width: 800px;">
+        <div class="modal-content" style="max-width: 820px;">
             <div class="modal-header"><h2>Editar Albarán</h2><button class="modal-close" onclick="cerrarModal()">&times;</button></div>
             <form id="formEditarAlbaran" class="modal-body">
                 <input type="hidden" id="editIdAlbaran" name="idAlbaran">
@@ -236,7 +403,7 @@
                 <div class="form-group"><label>Tipo de Instalación *</label><select id="editTipoInstalacion" name="tipoInstalacion" required><option value="">Seleccionar...</option><option value="FTTH">FTTH</option><option value="FTTN">FTTN</option><option value="TESA">TESA</option><option value="Lyntia">Lyntia</option></select></div>
                 <div class="form-group"><label>Jefe de Obra</label><input type="text" id="editJefeObra" name="jefeObra"></div>
                 <div class="form-group"><label>Observaciones</label><textarea id="editObservaciones" name="observaciones" rows="2"></textarea></div>
-                <div class="form-group" style="border-top: 1px solid var(--bg-system); padding-top: 16px;"><label>Reemplazar Archivo (Excel/PDF) - Opcional</label><input type="file" id="editArchivoAlbaran" name="archivoAlbaran" accept=".pdf,.xlsx,.xls"></div>
+                <div class="form-group" style="border-top: 1px solid var(--border-subtle); padding-top: 16px;"><label>Reemplazar Archivo (Excel/PDF) - Opcional</label><input type="file" id="editArchivoAlbaran" name="archivoAlbaran" accept=".pdf,.xlsx,.xls"></div>
                 <div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button><button type="submit" class="btn btn-warning">Guardar Cambios</button></div>
             </form>
         </div>
@@ -247,17 +414,17 @@
         <div class="modal-content">
             <div class="modal-header"><h2>Confirmar Recepción</h2><button class="modal-close" onclick="cerrarModalRecepcion()">&times;</button></div>
             <div class="modal-body">
-                <p style="margin-bottom: 20px; font-size: 13px; color: var(--text-secondary);">Al marcar como entregado correcto, <b>todo el material que esté esperando este albarán se añadirá automáticamente a tu stock disponible</b>.</p>
+                <p style="margin-bottom: 18px; font-size: 13.5px; color: var(--text-secondary);">Al marcar como entregado correcto, <b>todo el material que esté esperando este albarán se añadirá automáticamente a tu stock disponible</b>.</p>
                 <div class="recepcion-options">
-                    <label class="radio-option selected" id="lbl-completo"><input type="radio" name="estadoRecepcion" value="completo" checked onchange="toggleDetalleFaltante()"><div class="radio-content"><div style="font-size: 28px; margin-bottom: 8px;">✅</div><strong>Entregado Correcto</strong></div></label>
-                    <label class="radio-option" id="lbl-incompleto"><input type="radio" name="estadoRecepcion" value="incompleto" onchange="toggleDetalleFaltante()"><div class="radio-content"><div style="font-size: 28px; margin-bottom: 8px;">⚠️</div><strong>Faltó Material</strong></div></label>
+                    <label class="radio-option selected" id="lbl-completo"><input type="radio" name="estadoRecepcion" value="completo" checked onchange="toggleDetalleFaltante()"><div class="radio-content"><div style="font-size: 26px; margin-bottom: 6px;">✅</div><strong>Entregado Correcto</strong></div></label>
+                    <label class="radio-option" id="lbl-incompleto"><input type="radio" name="estadoRecepcion" value="incompleto" onchange="toggleDetalleFaltante()"><div class="radio-content"><div style="font-size: 26px; margin-bottom: 6px;">⚠️</div><strong>Faltó Material</strong></div></label>
                 </div>
-                <div id="detalleFaltante" style="display: none; margin-top: 20px; animation: fadeIn 0.3s ease;">
-                    <h4 style="margin-bottom: 12px; color: var(--system-red); font-size: 14px;">Selecciona el material que NO HA LLEGADO:</h4>
-                    <div id="listaItemsFaltantes" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; max-height: 250px; overflow-y: auto; background: #FAFAFA; border: 1px solid var(--bg-system); padding: 12px; border-radius: 8px;"></div>
+                <div id="detalleFaltante" style="display: none; margin-top: 18px; animation: fadeIn 0.25s ease;">
+                    <h4 style="margin-bottom: 10px; color: var(--system-red); font-size: 13.5px;">Selecciona el material que NO HA LLEGADO:</h4>
+                    <div id="listaItemsFaltantes" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; max-height: 250px; overflow-y: auto; background: var(--bg-system); border: 1px solid var(--border-subtle); padding: 12px; border-radius: var(--radius-md);"></div>
                     <div class="form-group" style="margin-bottom: 0;"><label>Nota Adicional (Opcional)</label><textarea id="materialFaltante" rows="2" placeholder="Ej: Las 2 bobinas faltantes llegarán mañana..."></textarea></div>
                 </div>
-                <div class="form-actions" style="margin-top: 24px;"><button type="button" class="btn btn-secondary" onclick="cerrarModalRecepcion()">Cancelar</button><button type="button" class="btn btn-success" onclick="confirmarRecepcion()">Confirmar Estado</button></div>
+                <div class="form-actions" style="margin-top: 22px;"><button type="button" class="btn btn-secondary" onclick="cerrarModalRecepcion()">Cancelar</button><button type="button" class="btn btn-success" onclick="confirmarRecepcion()">Confirmar Estado</button></div>
             </div>
         </div>
     </div>
@@ -267,13 +434,13 @@
     <div id="modalSalidaMaterial" class="modal"><div class="modal-content"><div class="modal-header"><h2>Registrar Salida / Instalado</h2><button class="modal-close" onclick="cerrarModal()">&times;</button></div><form id="formSalidaMaterial" class="modal-body"><div class="form-group"><label>Empresa *</label><select name="empresa" required onchange="actualizarOpcionesMaterialesGral(this.value)"><option value="Elecnor">Elecnor</option><option value="Circet">Circet</option><option value="Zener">Zener</option><option value="Magtel">Magtel</option></select></div><div class="form-group"><label>ID de Obra / Destino *</label><input type="text" name="idObra" required></div><div class="form-group"><label>Descripción del Material *</label><select id="selectMaterialSalida" name="descripcion" required></select></div><div class="form-group"><label>Cantidad Instalada *</label><input type="number" name="cantidad" required min="0.1" step="0.1"></div><div class="form-group"><label>Fecha</label><input type="date" id="fechaSalidaMaterial" name="fecha"></div><div class="form-group"><label>Técnico / Observaciones</label><textarea name="observaciones" rows="2"></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button><button type="submit" class="btn btn-warning">Registrar Salida</button></div></form></div></div>
     
     <div id="modalNuevoCable" class="modal"><div class="modal-content"><div class="modal-header"><h2>Registrar Cable Instalado</h2><button class="modal-close" onclick="cerrarModalCable()">&times;</button></div><form id="formNuevoCable" class="modal-body"><div class="form-group"><label>Empresa *</label><select name="empresa" required><option value="Elecnor">Elecnor</option><option value="Circet">Circet</option><option value="Zener">Zener</option><option value="Magtel">Magtel</option></select></div><div class="form-group"><label>ID de Obra *</label><input type="text" name="idObra" required></div><div class="form-group"><label>Tipo de Cable *</label><select id="tipoCableInstalacion" name="tipoCable" required></select></div><div class="form-group"><label>Metros *</label><input type="number" name="metros" required min="0.1" step="0.1"></div><div class="form-group"><label>Fecha</label><input type="date" id="fechaCable" name="fecha"></div><div class="form-group"><label>Observaciones</label><textarea name="observaciones" rows="2"></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModalCable()">Cancelar</button><button type="submit" class="btn btn-warning">Registrar Instalado</button></div></form></div></div>
-    <div id="modalMermaCable" class="modal"><div class="modal-content"><div class="modal-header"><h2>Registrar Merma / Retal</h2><button class="modal-close" onclick="cerrarModalCable()">&times;</button></div><form id="formMermaCable" class="modal-body"><div class="form-group"><label>Empresa *</label><select name="empresa" required><option value="Elecnor">Elecnor</option><option value="Circet">Circet</option><option value="Zener">Zener</option><option value="Magtel">Magtel</option></select></div><div class="form-group"><label>Tipo de Cable *</label><select id="tipoCableMerma" name="tipoCable" required></select></div><div class="form-group"><label>Metros Desechados *</label><input type="number" name="metros" required min="0.1" step="0.1"></div><div class="form-group"><label>Fecha</label><input type="date" id="fechaMerma" name="fecha"></div><div class="form-group"><label>Motivo / Observaciones</label><textarea name="observaciones" rows="2" required></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModalCable()">Cancelar</button><button type="submit" class="btn btn-secondary" style="background:#8E8E93; color:white;">Dar de Baja</button></div></form></div></div>
+    <div id="modalMermaCable" class="modal"><div class="modal-content"><div class="modal-header"><h2>Registrar Merma / Retal</h2><button class="modal-close" onclick="cerrarModalCable()">&times;</button></div><form id="formMermaCable" class="modal-body"><div class="form-group"><label>Empresa *</label><select name="empresa" required><option value="Elecnor">Elecnor</option><option value="Circet">Circet</option><option value="Zener">Zener</option><option value="Magtel">Magtel</option></select></div><div class="form-group"><label>Tipo de Cable *</label><select id="tipoCableMerma" name="tipoCable" required></select></div><div class="form-group"><label>Metros Desechados *</label><input type="number" name="metros" required min="0.1" step="0.1"></div><div class="form-group"><label>Fecha</label><input type="date" id="fechaMerma" name="fecha"></div><div class="form-group"><label>Motivo / Observaciones</label><textarea name="observaciones" rows="2" required></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModalCable()">Cancelar</button><button type="submit" class="btn btn-secondary">Dar de Baja</button></div></form></div></div>
     <div id="modalEntradaCable" class="modal"><div class="modal-content"><div class="modal-header"><h2>Registrar Entrada de Cable</h2><button class="modal-close" onclick="cerrarModalEntradaCable()">&times;</button></div><form id="formEntradaCable" class="modal-body"><div class="form-group"><label>Empresa *</label><select name="empresa" required><option value="Elecnor">Elecnor</option><option value="Circet">Circet</option><option value="Zener">Zener</option><option value="Magtel">Magtel</option></select></div><div class="form-group"><label>ID de Obra / Origen *</label><input type="text" name="idObra" required></div><div class="form-group"><label>Tipo de Cable *</label><select id="tipoCableEntrada" name="tipoCable" required></select></div><div class="form-group"><label>Metros *</label><input type="number" name="metros" required min="0.1" step="0.1"></div><div class="form-group"><label>Fecha</label><input type="date" id="fechaCableEntrada" name="fecha"></div><div class="form-group"><label>Observaciones</label><textarea name="observaciones" rows="2"></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModalEntradaCable()">Cancelar</button><button type="submit" class="btn btn-success">Registrar Entrada</button></div></form></div></div>
     
-    <div id="modalNuevoSubconducto" class="modal"><div class="modal-content"><div class="modal-header"><h2>Registrar Subconducto Instalado</h2><button class="modal-close" onclick="cerrarModalSubconducto()">&times;</button></div><form id="formNuevoSubconducto" class="modal-body"><div class="form-group"><label>Empresa *</label><select name="empresa" required><option value="Elecnor">Elecnor</option><option value="Circet">Circet</option><option value="Zener">Zener</option><option value="Magtel">Magtel</option></select></div><div class="form-group"><label>ID de Obra *</label><input type="text" name="idObra" required></div><div class="form-group"><label>Tipo de Subconducto *</label><select name="tipoSubconducto" required><option value="">Seleccionar...</option><option value="Subconducto 32mm">Subconducto 32mm</option><option value="Subconducto 40mm">Subconducto 40mm</option><option value="Subconducto 63mm">Subconducto 63mm</option></select></div><div class="form-group" style="background: #FAFAFA; border: 1px solid var(--bg-system); padding: 12px; border-radius: 8px;"><label style="margin-bottom: 8px; color: var(--text-primary);">📐 Calculadora de Conductos (Opcional)</label><div style="display: flex; gap: 8px; margin-bottom: 4px;"><div style="flex:1"><small style="display:block; text-align:center;">x1</small><input type="number" id="sub_x1" placeholder="Mts" min="0" step="0.1" oninput="calcularTotalSubconducto()" style="padding:8px; text-align:center;"></div><div style="flex:1"><small style="display:block; text-align:center;">x2</small><input type="number" id="sub_x2" placeholder="Mts" min="0" step="0.1" oninput="calcularTotalSubconducto()" style="padding:8px; text-align:center;"></div><div style="flex:1"><small style="display:block; text-align:center;">x3</small><input type="number" id="sub_x3" placeholder="Mts" min="0" step="0.1" oninput="calcularTotalSubconducto()" style="padding:8px; text-align:center;"></div><div style="flex:1"><small style="display:block; text-align:center;">x4</small><input type="number" id="sub_x4" placeholder="Mts" min="0" step="0.1" oninput="calcularTotalSubconducto()" style="padding:8px; text-align:center;"></div></div><small style="color: var(--text-secondary); font-size: 11px;">Ej: 100 mts tirados en tubo x2 suman 200m en total.</small></div><div class="form-group"><label>Metros Totales Instalados *</label><input type="number" id="sub_metros_totales" name="metros" required min="0.1" step="0.1"></div><div class="form-group"><label>Fecha</label><input type="date" id="fechaSubconducto" name="fecha"></div><div class="form-group"><label>Observaciones</label><textarea name="observaciones" rows="2"></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModalSubconducto()">Cancelar</button><button type="submit" class="btn btn-warning">Registrar Instalado</button></div></form></div></div>
+    <div id="modalNuevoSubconducto" class="modal"><div class="modal-content"><div class="modal-header"><h2>Registrar Subconducto Instalado</h2><button class="modal-close" onclick="cerrarModalSubconducto()">&times;</button></div><form id="formNuevoSubconducto" class="modal-body"><div class="form-group"><label>Empresa *</label><select name="empresa" required><option value="Elecnor">Elecnor</option><option value="Circet">Circet</option><option value="Zener">Zener</option><option value="Magtel">Magtel</option></select></div><div class="form-group"><label>ID de Obra *</label><input type="text" name="idObra" required></div><div class="form-group"><label>Tipo de Subconducto *</label><select name="tipoSubconducto" required><option value="">Seleccionar...</option><option value="Subconducto 32mm">Subconducto 32mm</option><option value="Subconducto 40mm">Subconducto 40mm</option><option value="Subconducto 63mm">Subconducto 63mm</option></select></div><div class="form-group" style="background: var(--bg-system); border: 1px solid var(--border-subtle); padding: 12px; border-radius: var(--radius-md);"><label style="margin-bottom: 8px; color: var(--text-primary);">📐 Calculadora de Conductos (Opcional)</label><div style="display: flex; gap: 8px; margin-bottom: 4px;"><div style="flex:1"><small style="display:block; text-align:center;">x1</small><input type="number" id="sub_x1" placeholder="Mts" min="0" step="0.1" oninput="calcularTotalSubconducto()" style="padding:8px; text-align:center; background:var(--bg-card);"></div><div style="flex:1"><small style="display:block; text-align:center;">x2</small><input type="number" id="sub_x2" placeholder="Mts" min="0" step="0.1" oninput="calcularTotalSubconducto()" style="padding:8px; text-align:center; background:var(--bg-card);"></div><div style="flex:1"><small style="display:block; text-align:center;">x3</small><input type="number" id="sub_x3" placeholder="Mts" min="0" step="0.1" oninput="calcularTotalSubconducto()" style="padding:8px; text-align:center; background:var(--bg-card);"></div><div style="flex:1"><small style="display:block; text-align:center;">x4</small><input type="number" id="sub_x4" placeholder="Mts" min="0" step="0.1" oninput="calcularTotalSubconducto()" style="padding:8px; text-align:center; background:var(--bg-card);"></div></div><small style="color: var(--text-secondary); font-size: 11px;">Ej: 100 mts tirados en tubo x2 suman 200m en total.</small></div><div class="form-group"><label>Metros Totales Instalados *</label><input type="number" id="sub_metros_totales" name="metros" required min="0.1" step="0.1"></div><div class="form-group"><label>Fecha</label><input type="date" id="fechaSubconducto" name="fecha"></div><div class="form-group"><label>Observaciones</label><textarea name="observaciones" rows="2"></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModalSubconducto()">Cancelar</button><button type="submit" class="btn btn-warning">Registrar Instalado</button></div></form></div></div>
     <div id="modalEntradaSubconducto" class="modal"><div class="modal-content"><div class="modal-header"><h2>Registrar Entrada de Subconducto</h2><button class="modal-close" onclick="cerrarModalEntradaSubconducto()">&times;</button></div><form id="formEntradaSubconducto" class="modal-body"><div class="form-group"><label>Empresa *</label><select name="empresa" required><option value="Elecnor">Elecnor</option><option value="Circet">Circet</option><option value="Zener">Zener</option><option value="Magtel">Magtel</option></select></div><div class="form-group"><label>ID de Obra / Origen *</label><input type="text" name="idObra" required></div><div class="form-group"><label>Tipo de Subconducto *</label><select name="tipoSubconducto" required><option value="">Seleccionar...</option><option value="Subconducto 32mm">Subconducto 32mm</option><option value="Subconducto 40mm">Subconducto 40mm</option><option value="Subconducto 63mm">Subconducto 63mm</option></select></div><div class="form-group"><label>Metros *</label><input type="number" name="metros" required min="0.1" step="0.1"></div><div class="form-group"><label>Fecha</label><input type="date" id="fechaSubconductoEntrada" name="fecha"></div><div class="form-group"><label>Observaciones</label><textarea name="observaciones" rows="2"></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModalEntradaSubconducto()">Cancelar</button><button type="submit" class="btn btn-success">Registrar Entrada</button></div></form></div></div>
     
-    <div id="modalNuevaDevolucion" class="modal"><div class="modal-content" style="max-width: 800px;"><div class="modal-header"><h2>Registrar Devolución</h2><button class="modal-close" onclick="cerrarModalDevolucion()">&times;</button></div><form id="formNuevaDevolucion" class="modal-body"><div class="form-group"><label>Empresa *</label><select name="empresa" required><option value="Elecnor">Elecnor</option><option value="Circet">Circet</option><option value="Zener">Zener</option><option value="Magtel">Magtel</option></select></div><div class="form-group"><label>ID de Obra *</label><input type="text" name="idObra" required></div><div class="form-group"><label>Fecha de Entrega *</label><input type="date" id="fechaDevolucion" name="fecha" required></div><div class="form-group"><label>Tipo de Instalación *</label><select name="tipoInstalacion" required><option value="">Seleccionar...</option><option value="FTTH">FTTH</option><option value="FTTN">FTTN</option><option value="TESA">TESA</option><option value="Lyntia">Lyntia</option></select></div><div class="bobinas-container" id="bobinasContainer"></div><div class="form-group"><button type="button" class="btn btn-secondary" onclick="agregarBobina()">+ Añadir otra bobina</button></div><div class="form-group"><label>Observaciones</label><textarea name="observaciones" rows="3"></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModalDevolucion()">Cancelar</button><button type="submit" class="btn btn-primary">Registrar Devolución</button></div></form></div></div>
+    <div id="modalNuevaDevolucion" class="modal"><div class="modal-content" style="max-width: 820px;"><div class="modal-header"><h2>Registrar Devolución</h2><button class="modal-close" onclick="cerrarModalDevolucion()">&times;</button></div><form id="formNuevaDevolucion" class="modal-body"><div class="form-group"><label>Empresa *</label><select name="empresa" required><option value="Elecnor">Elecnor</option><option value="Circet">Circet</option><option value="Zener">Zener</option><option value="Magtel">Magtel</option></select></div><div class="form-group"><label>ID de Obra *</label><input type="text" name="idObra" required></div><div class="form-group"><label>Fecha de Entrega *</label><input type="date" id="fechaDevolucion" name="fecha" required></div><div class="form-group"><label>Tipo de Instalación *</label><select name="tipoInstalacion" required><option value="">Seleccionar...</option><option value="FTTH">FTTH</option><option value="FTTN">FTTN</option><option value="TESA">TESA</option><option value="Lyntia">Lyntia</option></select></div><div class="bobinas-container" id="bobinasContainer"></div><div class="form-group"><button type="button" class="btn btn-secondary" onclick="agregarBobina()">+ Añadir otra bobina</button></div><div class="form-group"><label>Observaciones</label><textarea name="observaciones" rows="3"></textarea></div><div class="form-actions"><button type="button" class="btn btn-secondary" onclick="cerrarModalDevolucion()">Cancelar</button><button type="submit" class="btn btn-primary">Registrar Devolución</button></div></form></div></div>
 
     <datalist id="opcionesCable"></datalist><datalist id="opcionesMaterialGral"></datalist> 
 
