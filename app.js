@@ -1274,6 +1274,281 @@ function finalizarEdicionAlbaran(formData, idAlbaran, albaran, archivoInfo, nuev
 }
 
 
+// Extrae la nota libre si existe dentro del texto de materialFaltante
+function extraerNotaLibreFaltante(textoFaltante) {
+    if (!textoFaltante) return '';
+    const partes = String(textoFaltante).split(' | ');
+    const notas = partes
+        .filter(p => p.trim().toLowerCase().startsWith('nota:'))
+        .map(p => p.trim().replace(/^nota:\s*/i, '').trim());
+    return notas.join(' - ');
+}
+
+// Renderiza el bloque visual limpio y estructurado para las tarjetas con material faltante
+function renderizarBloqueFaltantesOrdenado(alb) {
+    const id = alb.id;
+    const pendCables = cables.filter(c => c.idAlbaranAsociado === id && c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0);
+    const pendSubs = subconductos.filter(s => s.idAlbaranAsociado === id && s.accion === 'pendiente_recepcion' && (parseFloat(s.metros) || 0) > 0);
+    const pendMats = materialesGenerales.filter(m => m.idAlbaranAsociado === id && m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0);
+
+    const recCables = cables.filter(c => c.idAlbaranAsociado === id && c.accion === 'entrada');
+    const recSubs = subconductos.filter(s => s.idAlbaranAsociado === id && s.accion === 'entrada');
+    const recMats = materialesGenerales.filter(m => m.idAlbaranAsociado === id && m.accion === 'entrada');
+
+    const filas = [];
+
+    pendCables.forEach(c => {
+        const faltan = parseFloat(c.metros) || 0;
+        const rec = recCables.filter(r => r.id === `${c.id}-REC` || (r.tipoCable === c.tipoCable && r.id !== c.id)).reduce((acc, r) => acc + (parseFloat(r.metros) || 0), 0);
+        const total = faltan + rec;
+        filas.push({ icono: '🔌', nombre: c.tipoCable, faltan, rec, total, unidad: 'm' });
+    });
+
+    pendSubs.forEach(s => {
+        const faltan = parseFloat(s.metros) || 0;
+        const rec = recSubs.filter(r => r.id === `${s.id}-REC` || (r.tipoSubconducto === s.tipoSubconducto && r.id !== s.id)).reduce((acc, r) => acc + (parseFloat(r.metros) || 0), 0);
+        const total = faltan + rec;
+        filas.push({ icono: '🛡️', nombre: s.tipoSubconducto, faltan, rec, total, unidad: 'm' });
+    });
+
+    pendMats.forEach(m => {
+        const faltan = parseFloat(m.cantidad) || 0;
+        const rec = recMats.filter(r => r.id === `${m.id}-REC` || (r.descripcion === m.descripcion && r.id !== m.id)).reduce((acc, r) => acc + (parseFloat(r.cantidad) || 0), 0);
+        const total = faltan + rec;
+        filas.push({ icono: '🛒', nombre: m.descripcion, faltan, rec, total, unidad: 'u' });
+    });
+
+    const notaLibre = extraerNotaLibreFaltante(alb.materialFaltante);
+
+    let itemsHtml = '';
+    if (filas.length > 0) {
+        itemsHtml = filas.map(f => {
+            const badgeTexto = f.rec > 0
+                ? `Faltan ${f.faltan} de ${f.total} ${f.unidad}`
+                : `Faltan ${f.faltan} ${f.unidad}`;
+            const subRecibido = f.rec > 0
+                ? `<div style="font-size:11px; color:#059669; font-weight:600; margin-top:3px;">✓ Entregados: ${f.rec} ${f.unidad}</div>`
+                : '';
+
+            return `
+            <div style="background:#fff; border:1px solid rgba(255,59,48,0.18); border-left:3px solid var(--system-red); border-radius:8px; padding:8px 10px; display:flex; flex-direction:column; gap:4px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="background:rgba(255,59,48,0.1); color:var(--system-red); font-weight:700; font-size:11px; padding:2px 8px; border-radius:6px; white-space:nowrap;">
+                        ${f.icono} ${badgeTexto}
+                    </span>
+                    ${subRecibido}
+                </div>
+                <div style="font-size:12px; color:var(--text-primary); font-weight:500; line-height:1.35; word-break:break-word;">
+                    ${f.nombre}
+                </div>
+            </div>`;
+        }).join('');
+    } else if (alb.materialFaltante) {
+        // Respaldo limpio si era un albarán antiguo solo con texto libre separado por '|'
+        const partes = String(alb.materialFaltante).split(' | ').filter(p => !p.trim().toLowerCase().startsWith('nota:'));
+        itemsHtml = partes.map(p => `
+            <div style="background:#fff; border:1px solid rgba(255,59,48,0.18); border-left:3px solid var(--system-red); border-radius:8px; padding:8px 10px; font-size:12px; color:var(--text-primary); line-height:1.35;">
+                ${p}
+            </div>
+        `).join('');
+    }
+
+    return `
+    <div style="margin-top:12px; background:rgba(255,59,48,0.04); border:1px solid rgba(255,59,48,0.2); border-radius:10px; padding:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.4px; color:var(--system-red);">
+                ⚠️ Material Pendiente de Entrega (${filas.length || 1})
+            </span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+            ${itemsHtml}
+        </div>
+        ${notaLibre ? `<div style="margin-top:8px; padding-top:6px; border-top:1px dashed rgba(255,59,48,0.25); font-size:11.5px; color:var(--text-secondary);"><b>Nota:</b> ${notaLibre}</div>` : ''}
+    </div>`;
+}
+
+// Abre un modal limpio para corregir cantidades faltantes (ajustando automáticamente el stock recibido)
+function abrirModalEditarFaltantes(id) {
+    const alb = albaranes.find(a => a.id === id);
+    if (!alb) return;
+
+    const modalExistente = document.getElementById('modalEditarFaltantes');
+    if (modalExistente) modalExistente.remove();
+
+    const pendCables = cables.filter(c => c.idAlbaranAsociado === id && c.accion === 'pendiente_recepcion' && (parseFloat(c.metros) || 0) > 0);
+    const pendSubs = subconductos.filter(s => s.idAlbaranAsociado === id && s.accion === 'pendiente_recepcion' && (parseFloat(s.metros) || 0) > 0);
+    const pendMats = materialesGenerales.filter(m => m.idAlbaranAsociado === id && m.accion === 'pendiente_recepcion' && (parseFloat(m.cantidad) || 0) > 0);
+
+    const recCables = cables.filter(c => c.idAlbaranAsociado === id && c.accion === 'entrada');
+    const recSubs = subconductos.filter(s => s.idAlbaranAsociado === id && s.accion === 'entrada');
+    const recMats = materialesGenerales.filter(m => m.idAlbaranAsociado === id && m.accion === 'entrada');
+
+    const listaEditar = [];
+
+    pendCables.forEach(c => {
+        const faltan = parseFloat(c.metros) || 0;
+        const recItem = recCables.find(r => r.id === `${c.id}-REC`) || recCables.find(r => r.tipoCable === c.tipoCable && r.id !== c.id);
+        const rec = recItem ? (parseFloat(recItem.metros) || 0) : 0;
+        listaEditar.push({ categoria: 'cable', idPend: c.id, idRec: recItem ? recItem.id : null, icono: '🔌', nombre: c.tipoCable, faltan, total: faltan + rec, unidad: 'm' });
+    });
+
+    pendSubs.forEach(s => {
+        const faltan = parseFloat(s.metros) || 0;
+        const recItem = recSubs.find(r => r.id === `${s.id}-REC`) || recSubs.find(r => r.tipoSubconducto === s.tipoSubconducto && r.id !== s.id);
+        const rec = recItem ? (parseFloat(recItem.metros) || 0) : 0;
+        listaEditar.push({ categoria: 'subconducto', idPend: s.id, idRec: recItem ? recItem.id : null, icono: '🛡️', nombre: s.tipoSubconducto, faltan, total: faltan + rec, unidad: 'm' });
+    });
+
+    pendMats.forEach(m => {
+        const faltan = parseFloat(m.cantidad) || 0;
+        const recItem = recMats.find(r => r.id === `${m.id}-REC`) || recMats.find(r => r.descripcion === m.descripcion && r.id !== m.id);
+        const rec = recItem ? (parseFloat(recItem.cantidad) || 0) : 0;
+        listaEditar.push({ categoria: 'general', idPend: m.id, idRec: recItem ? recItem.id : null, icono: '🛒', nombre: m.descripcion, faltan, total: faltan + rec, unidad: 'u' });
+    });
+
+    const notaActual = extraerNotaLibreFaltante(alb.materialFaltante);
+
+    const filasHtml = listaEditar.length > 0
+        ? listaEditar.map(item => `
+            <div class="fila-edit-faltante" data-cat="${item.categoria}" data-idpend="${item.idPend}" data-idrec="${item.idRec || ''}" data-total="${item.total}" data-icono="${item.icono}" data-unidad="${item.unidad}" data-nombre="${String(item.nombre).replace(/"/g, '&quot;')}" style="background:#fff; border:1px solid #E5E5EA; border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:200px;">
+                    <div style="font-size:12.5px; font-weight:600; color:var(--text-primary); line-height:1.35;">${item.icono} ${item.nombre}</div>
+                    <div style="font-size:11px; color:var(--text-secondary); margin-top:3px;">Total pedido en albarán: <b>${item.total} ${item.unidad}</b> (Pon 0 si ya llegó todo)</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; background:rgba(255,59,48,0.06); padding:6px 10px; border-radius:8px; border:1px solid rgba(255,59,48,0.25);">
+                    <span style="font-size:11.5px; font-weight:700; color:var(--system-red);">Faltan:</span>
+                    <input type="number" class="input-nuevo-faltante" min="0" max="${item.total}" step="1" value="${item.faltan}" oninput="this.value = this.value.replace(/[^0-9]/g, ''); if(parseInt(this.value) > ${item.total}) this.value = ${item.total};" style="width:62px; padding:4px 6px; border:1px solid #ccc; border-radius:6px; text-align:center; font-weight:800; font-size:13px;">
+                    <span style="font-size:11.5px; color:var(--text-secondary);">/ ${item.total} ${item.unidad}</span>
+                </div>
+            </div>
+        `).join('')
+        : `<p style="font-size:13px; color:var(--text-secondary); text-align:center; padding:12px;">Este albarán solo contiene una nota manual de faltante.</p>`;
+
+    const modalHtml = `
+    <div id="modalEditarFaltantes" class="modal active">
+        <div class="modal-content" style="max-width: 640px;">
+            <div class="modal-header">
+                <h3 style="font-size:16px;">✏️ Editar Material Faltante (${alb.id})</h3>
+                <button type="button" class="modal-close" onclick="document.getElementById('modalEditarFaltantes').remove()">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <p style="font-size:12.5px; color:var(--text-secondary); margin-top:0; margin-bottom:12px;">
+                    Ajusta las unidades que faltan. La diferencia respecto al total pedido se cuadrará automáticamente en tu stock recibido.
+                </p>
+                <div style="display:flex; flex-direction:column; gap:8px; max-height:320px; overflow-y:auto; margin-bottom:14px;">
+                    ${filasHtml}
+                </div>
+                <div class="form-group" style="margin-bottom:16px;">
+                    <label style="font-size:12px; font-weight:600;">Nota adicional (opcional)</label>
+                    <input type="text" id="inputNotaEditarFaltante" value="${notaActual.replace(/"/g, '&quot;')}" placeholder="Ej: Pendiente entrega próxima semana..." style="width:100%; padding:8px 10px; border:1px solid #ccc; border-radius:8px; font-size:13px;">
+                </div>
+                <div class="form-actions" style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('modalEditarFaltantes').remove()">Cancelar</button>
+                    <button type="button" class="btn btn-warning" onclick="guardarEdicionFaltantes('${alb.id}')">💾 Guardar Cambios</button>
+                </div>
+            </div>
+        </div>
+    </div>`;
+
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+}
+window.abrirModalEditarFaltantes = abrirModalEditarFaltantes;
+
+function guardarEdicionFaltantes(id) {
+    const alb = albaranes.find(a => a.id === id);
+    if (!alb) return;
+
+    const filasDom = document.querySelectorAll('#modalEditarFaltantes .fila-edit-faltante');
+    const notaLibre = (document.getElementById('inputNotaEditarFaltante')?.value || '').trim();
+    const hoy = new Date().toISOString().split('T')[0];
+    const nuevasDescripciones = [];
+
+    for (const fila of filasDom) {
+        const cat = fila.dataset.cat;
+        const idPend = fila.dataset.idpend;
+        const idRec = fila.dataset.idrec;
+        const total = parseFloat(fila.dataset.total) || 0;
+        const icono = fila.dataset.icono || '🛒';
+        const unidad = fila.dataset.unidad || 'u';
+        const nombre = fila.dataset.nombre || '';
+        const nuevoFaltan = parseFloat(fila.querySelector('.input-nuevo-faltante')?.value) || 0;
+
+        if (nuevoFaltan < 0 || nuevoFaltan > total) {
+            return mostrarToast(`❌ La cantidad faltante de "${nombre}" debe estar entre 0 y ${total}.`);
+        }
+
+        const nuevoRecibido = total - nuevoFaltan;
+        let arr = cat === 'cable' ? cables : (cat === 'subconducto' ? subconductos : materialesGenerales);
+        const campoCant = cat === 'general' ? 'cantidad' : 'metros';
+
+        const itemPend = arr.find(x => x.id === idPend);
+        let itemRec = idRec ? arr.find(x => x.id === idRec) : null;
+
+        if (nuevoFaltan === 0) {
+            // Ya no falta nada de este material: todo pasa a recibido ('entrada')
+            if (itemRec && itemPend) {
+                itemRec[campoCant] = total;
+                itemRec.observaciones = `Recibido completo tras ajuste Alb: ${id}`;
+                const idx = arr.findIndex(x => x.id === idPend);
+                if (idx !== -1) arr.splice(idx, 1);
+            } else if (itemPend) {
+                itemPend[campoCant] = total;
+                itemPend.accion = 'entrada';
+                itemPend.fecha = hoy;
+                itemPend.observaciones = `Recibido completo tras ajuste Alb: ${id}`;
+            }
+        } else {
+            // Sigue faltando una parte (o el total)
+            if (itemPend) {
+                itemPend[campoCant] = nuevoFaltan;
+                itemPend.observaciones = nuevoRecibido > 0
+                    ? `Faltante parcial (${nuevoFaltan} de ${total}) Alb: ${id}`
+                    : `Faltante completo (${total}) Alb: ${id}`;
+            }
+
+            if (nuevoRecibido > 0) {
+                if (itemRec) {
+                    itemRec[campoCant] = nuevoRecibido;
+                    itemRec.observaciones = `Entrega parcial (${nuevoRecibido} de ${total}) Alb: ${id}`;
+                } else if (itemPend) {
+                    arr.push({
+                        ...itemPend,
+                        id: `${itemPend.id}-REC`,
+                        [campoCant]: nuevoRecibido,
+                        accion: 'entrada',
+                        fecha: hoy,
+                        observaciones: `Entrega parcial (${nuevoRecibido} de ${total}) Alb: ${id}`
+                    });
+                }
+                nuevasDescripciones.push(`${icono} Faltan ${nuevoFaltan}${unidad === 'u' ? '' : unidad} de ${total}${unidad === 'u' ? '' : unidad} (recibidos ${nuevoRecibido}${unidad === 'u' ? '' : unidad}) - ${nombre}`);
+            } else {
+                // Si se corrigió a que faltan TODOS (0 recibidos), eliminamos la entrada parcial previa
+                if (itemRec) {
+                    const idxRec = arr.findIndex(x => x.id === itemRec.id);
+                    if (idxRec !== -1) arr.splice(idxRec, 1);
+                }
+                nuevasDescripciones.push(`${icono} ${total}${unidad === 'u' ? '' : unidad} - ${nombre}`);
+            }
+        }
+    }
+
+    let textoFinal = nuevasDescripciones.join(' | ');
+    if (notaLibre && (nuevasDescripciones.length > 0 || filasDom.length === 0)) {
+        textoFinal += (textoFinal ? ' | Nota: ' : 'Nota: ') + notaLibre;
+    }
+
+    // Si pusiste 0 en todos los materiales faltantes, el albarán queda limpio y pasa a Recibidos
+    alb.materialFaltante = textoFinal.trim() !== '' ? textoFinal.trim() : null;
+
+    const modalEl = document.getElementById('modalEditarFaltantes');
+    if (modalEl) modalEl.remove();
+
+    guardarTodosLosDatos();
+    actualizarUI();
+    mostrarToast(alb.materialFaltante ? '✅ Cantidades faltantes y stock actualizados' : '✅ Todo recibido: el albarán pasó a Recibidos');
+}
+window.guardarEdicionFaltantes = guardarEdicionFaltantes;
+
 function mostrarAlbaranes() {
     const tabActiva = document.querySelector('.tab-btn.active')?.dataset?.tab;
     const contenedor = document.getElementById(`lista-${tabActiva}`);
@@ -1306,6 +1581,7 @@ function mostrarAlbaranes() {
             actions += `<button class="btn btn-warning" onclick="abrirModalEditarAlbaran('${a.id}')">✏️ Editar</button>`;
             actions += `<button class="btn btn-success" onclick="abrirModalRecepcion('${a.id}')">✅ Marcar Recibido</button>`;
         } else if (esFaltante) {
+            actions += `<button class="btn btn-warning" onclick="abrirModalEditarFaltantes('${a.id}')">✏️ Editar Faltantes</button>`;
             actions += `<button class="btn btn-info w-100" onclick="resolicitarFaltante('${a.id}')">🔄 Re-solicitar Faltante</button>`;
         }
         actions += `<button class="btn btn-secondary" onclick="eliminarAlbaran('${a.id}')">🗑️ Eliminar</button></div>`;
@@ -1320,7 +1596,6 @@ function mostrarAlbaranes() {
         if (subAsociados > 0) etiquetas += `<b style="font-size:11px; background:rgba(255,149,0,0.1); color:var(--system-orange); padding: 2px 6px; border-radius: 6px; margin-left: 8px;">🛡️ ${subAsociados} subcond.</b>`;
         if (matAsociados > 0) etiquetas += `<b style="font-size:11px; background:rgba(0,122,255,0.1); color:var(--system-blue); padding: 2px 6px; border-radius: 6px; margin-left: 8px;">🛒 ${matAsociados} acc.</b>`;
 
-        // AQUÍ ESTABA EL ERROR: Decía ${m.observaciones} en vez de ${a.observaciones}
         return `
         <div class="albaran-card" id="card-${a.id}">
             <div class="albaran-header">
@@ -1330,7 +1605,7 @@ function mostrarAlbaranes() {
             <div class="albaran-info">
                 <div class="info-row"><span class="info-label">Obra:</span><span class="info-value">${a.idObra}</span></div>
                 <div class="info-row"><span class="info-label">Fecha:</span><span class="info-value">${new Date(a.fecha).toLocaleDateString()}</span></div>
-                ${esFaltante ? `<div class="info-row" style="color:var(--system-red); font-size:12px; margin-top:10px; line-height: 1.4;"><b>Falta:</b> ${a.materialFaltante}</div>` : ''}
+                ${esFaltante ? renderizarBloqueFaltantesOrdenado(a) : ''}
                 ${a.observaciones ? `<div class="info-row" style="margin-top:8px; font-size:12px; color:var(--text-secondary); background: var(--bg-system); padding: 6px; border-radius: 6px;"><em>📝 Obs: ${a.observaciones}</em></div>` : ''}
             </div>
             ${actions}
